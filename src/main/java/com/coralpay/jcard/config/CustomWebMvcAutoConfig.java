@@ -1,6 +1,7 @@
 package com.coralpay.jcard.config;
 
 
+import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
@@ -14,7 +15,7 @@ public class CustomWebMvcAutoConfig implements WebMvcConfigurer {
     private String externalResourceLocation;
 
     @Override
-    public void addResourceHandlers(ResourceHandlerRegistry registry) {
+    public void addResourceHandlers(@NotNull ResourceHandlerRegistry registry) {
 
         if(!this.externalResourceLocation.endsWith("/")){
             this.externalResourceLocation += "/";
