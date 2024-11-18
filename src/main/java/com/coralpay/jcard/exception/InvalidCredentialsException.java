@@ -1,4 +1,4 @@
-package com.coralpay.authapp.exception;
+package com.coralpay.jcard.exception;
 
     public class InvalidCredentialsException extends RuntimeException {
         public InvalidCredentialsException(String message) {

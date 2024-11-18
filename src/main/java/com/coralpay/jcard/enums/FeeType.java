@@ -1,4 +1,4 @@
-package com.coralpay.authapp.enums;
+package com.coralpay.jcard.enums;
 
 public enum FeeType {
     ISSUER("Issuer fee"),

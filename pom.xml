@@ -9,10 +9,10 @@
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <groupId>com.coralpay</groupId>
-    <artifactId>authApp</artifactId>
+    <artifactId>jcard</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>authApp</name>
-    <description>authApp</description>
+    <name>jcard</name>
+    <description>jcard</description>
     <url/>
     <licenses>
         <license/>

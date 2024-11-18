@@ -1,4 +1,4 @@
-package com.coralpay.authapp.model;
+package com.coralpay.jcard.model;
 
 import lombok.*;
 

@@ -1,7 +1,7 @@
-package com.coralpay.authapp.controller;
+package com.coralpay.jcard.controller;
 
-import com.coralpay.authapp.model.AuthData;
-import com.coralpay.authapp.service.AuthService;
+import com.coralpay.jcard.model.AuthData;
+import com.coralpay.jcard.service.AuthService;
 import org.springframework.web.bind.annotation.*;
 
 @RestController

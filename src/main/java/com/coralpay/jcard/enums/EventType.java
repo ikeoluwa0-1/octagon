@@ -1,8 +1,8 @@
-package com.coralpay.authapp.enums;
+package com.coralpay.jcard.enums;
 
 public enum EventType {
 
-     CREDIT_AUTH("Credit authorization"),
+        CREDIT_AUTH("Credit authorization"),
         CREDIT_AUTH_ADVICE("Credit authorization advice"),
         VOID("Void transaction"),
         FINANCIAL_AUTH("Financial authorization"),

@@ -1,4 +1,4 @@
-package com.coralpay.authapp.config;
+package com.coralpay.jcard.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

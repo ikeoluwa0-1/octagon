@@ -1,14 +1,13 @@
-package com.coralpay.authapp.service;
+package com.coralpay.jcard.service;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import com.coralpay.authapp.model.AuthData;
-import com.coralpay.authapp.exception.InvalidCredentialsException;
+import com.coralpay.jcard.model.AuthData;
+import com.coralpay.jcard.exception.InvalidCredentialsException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
 import javax.crypto.SecretKey;
-import java.security.Key;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;

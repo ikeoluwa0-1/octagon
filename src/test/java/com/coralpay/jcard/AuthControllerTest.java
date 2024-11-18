@@ -1,6 +1,6 @@
-package com.coralpay.authapp;
+package com.coralpay.jcard;
 
-import com.coralpay.authapp.model.AuthData;
+import com.coralpay.jcard.model.AuthData;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
