@@ -1,0 +1,32 @@
+package com.coralpay.authapp;
+
+import com.coralpay.authapp.model.AuthData;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+    @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+    public class AuthControllerTest {
+
+        @Autowired
+        private TestRestTemplate restTemplate;
+
+        @Test
+        public void testGenerateTokenSuccess() {
+            ResponseEntity<AuthData> response = restTemplate.postForEntity("/authorization?clientId=testClientId&clientSecret=testClientSecret", null, AuthData.class);
+            assertEquals(HttpStatus.OK, response.getStatusCode());
+            assertNotNull(response.getBody().getAccessToken());
+        }
+
+        @Test
+        public void testGenerateTokenInvalidCredentials() {
+            ResponseEntity<String> response = restTemplate.postForEntity("/authorization?clientId=wrongId&clientSecret=wrongSecret", null, String.class);
+            assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
+        }
+    }
+
