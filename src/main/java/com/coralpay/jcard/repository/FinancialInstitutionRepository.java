@@ -1,0 +1,17 @@
+package com.coralpay.jcard.repository;
+
+
+import com.coralpay.jcard.model.FinancialInstitution;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.Optional;
+
+
+public interface FinancialInstitutionRepository extends JpaRepository<FinancialInstitution, Long> {
+
+    // Retrieve FinancialInstitution by BIN (Bank Identification Number)
+    Optional<FinancialInstitution> findByBin(String bin);
+
+    // Additional methods to query FinancialInstitution based on other criteria can be added here
+    Optional<FinancialInstitution> findByName(String name);
+}
