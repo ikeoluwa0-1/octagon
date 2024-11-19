@@ -1,5 +1,6 @@
 package com.coralpay.jcard.util;
 
+import com.coralpay.jcard.exception.IllegalArgumentException;
 import org.springframework.stereotype.Component;
 
 import java.security.SecureRandom;

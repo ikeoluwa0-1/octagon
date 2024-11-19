@@ -2,6 +2,7 @@ package com.coralpay.jcard.service;
 
 import com.coralpay.jcard.dto.request.TransactionRequest;
 import com.coralpay.jcard.dto.response.TransactionResponse;
+import com.coralpay.jcard.exception.AbstractException;
 import com.coralpay.jcard.model.FinancialInstitution;
 import com.coralpay.jcard.model.TransactionRecord;
 import com.coralpay.jcard.repository.TransactionRecordRepository;
@@ -36,7 +37,7 @@ public class TransactionService {
             // Validate that the financial institution and its webhook URL exist
             if (financialInstitution == null || financialInstitution.getWebhookUrl() == null) {
                 log.error("Financial institution not found or missing webhook URL for BIN: {}", bin);
-                throw new RuntimeException("Financial institution not found or missing webhook URL for BIN: " + bin);
+                throw new AbstractException("Financial institution not found or missing webhook URL for BIN: " + bin);
             }
 
             // Send the transaction to the bank via the webhook URL
@@ -45,7 +46,7 @@ public class TransactionService {
 
         } catch (Exception e) {
             log.error("Error processing transaction: {}", e.getMessage(), e);
-            throw new RuntimeException("Error processing transaction: " + e.getMessage(), e);
+            throw new AbstractException("Error processing transaction: " + e.getMessage());
         }
     }
 
@@ -56,14 +57,14 @@ public class TransactionService {
 
             if (transactionResponse == null) {
                 log.error("Received null response from bank at webhook URL: {}", webhookUrl);
-                throw new RuntimeException("Received null response from bank");
+                throw new AbstractException("Received null response from bank");
             }
 
             return transactionResponse;
 
         } catch (Exception e) {
             log.error("Error sending transaction to bank at webhook URL {}: {}", webhookUrl, e.getMessage(), e);
-            throw new RuntimeException("Error sending transaction to bank: " + e.getMessage(), e);
+            throw new AbstractException("Error sending transaction to bank: " + e.getMessage());
         }
     }
 }
