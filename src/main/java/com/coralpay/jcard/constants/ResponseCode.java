@@ -1,4 +1,4 @@
-package com.coralpay.jcard.Constants;
+package com.coralpay.jcard.constants;
 
 public class ResponseCode {
 
@@ -6,6 +6,9 @@ public class ResponseCode {
     public static final String SUCCESSFUL = "0000";
     public static final String APPROVED_PARTIAL = "0002";
     public static final String APPROVED_VIP = "0003";
+    public static final String BAD_REQUEST = "0006";
+    public static final String GENERAL_ERROR = "0009";
+    public static final String FAILED ="0004";
 
     // Card-related Error Codes
     public static final String HONOR_WITH_IDENTIFICATION = "0001";
@@ -97,6 +100,9 @@ public class ResponseCode {
             case INVALID_MERCHANT: return "Invalid merchant";
             case DUPLICATE_ENTITY: return "Duplicate entity";
             case INVALID_ACQUIRER: return "Invalid Acquirer";
+            case BAD_REQUEST: return "Bad Request";
+            case GENERAL_ERROR: return "General Error";
+            case FAILED: return "Failed";
             default: return "Unknown response code";
         }
     }
