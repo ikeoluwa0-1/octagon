@@ -23,6 +23,12 @@ public class FinancialInstitution {
     private String name; // Name of the institution
 
     @Column(nullable = false)
+    private String clientId; // ClientID of the institution
+
+    @Column(nullable = false)
+    private String clientSecret; // Client Secret of the institution
+
+    @Column(nullable = false)
     private String institutionCode; // Code of the institution
 
     // Additional fields as needed

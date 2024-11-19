@@ -1,6 +1,7 @@
 package com.coralpay.jcard.model;
 
 
+import com.coralpay.jcard.enums.FeeType;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -18,5 +19,7 @@ public class Fee {
 
     private String currency;
     private String amount;
-    private String type;
+
+    @Enumerated(EnumType.STRING)
+    private FeeType type;
 }

@@ -1,5 +1,7 @@
 package com.coralpay.jcard.model;
 
+import com.coralpay.jcard.enums.AccountType;
+import com.coralpay.jcard.enums.EventType;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -36,8 +38,13 @@ public class TransactionRecord {
     private String cashbackBillingCurrency;
     private String responseCode;
     private boolean forcePost;
-    private String accountType;
-    private String eventType;
+
+    @Enumerated(EnumType.STRING)
+    private AccountType accountType;
+
+    @Enumerated(EnumType.STRING)
+    private EventType eventType;
+
     private String sourceAccount;
     private String destinationAccount;
 
