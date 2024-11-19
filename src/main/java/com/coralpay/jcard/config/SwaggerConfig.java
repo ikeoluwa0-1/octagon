@@ -54,7 +54,7 @@ public class SwaggerConfig {
         return new OpenAPI()
                 .info(new Info()
                         .title("JCard Middleware Proxy")
-                        .description("Documentation for JCard Integration")
+                        .description("JCard Integration APIs")
                         .version("1.0.0")
                         .license(new License()
                                 .name("Apache License Version 2.0")
