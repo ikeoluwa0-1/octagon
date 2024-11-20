@@ -5,30 +5,25 @@ import com.coralpay.jcard.dto.response.TransactionResponse;
 import com.coralpay.jcard.model.AuthData;
 import com.coralpay.jcard.service.AuthService;
 import com.coralpay.jcard.service.TransactionService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+@RequiredArgsConstructor
 @RestController
-@RequestMapping("/authorization")
+@RequestMapping("")
 public class AuthController {
 
-    @Autowired
+    private final TransactionService transactionService;
     private final AuthService authService;
 
-    @Autowired
-    private final TransactionService transactionService;
-
-    public AuthController(AuthService authService, TransactionService transactionService) {
-        this.authService = authService;
-        this.transactionService = transactionService;
-    }
-
-    @PostMapping("/token")
-    public AuthData generateToken(@RequestParam String clientId,
-                                  @RequestParam String clientSecret) {
-        return authService.generateAuthToken(clientId, clientSecret);
+    @PostMapping("/authenticate")
+    public ResponseEntity<AuthData> generateToken(@RequestParam String clientId,
+                                                  @RequestParam String clientSecret) {
+        AuthData authData = authService.generateAuthToken(clientId, clientSecret);
+                System.out.println("AuthData: " + authData);
+        return new ResponseEntity<>(authData, HttpStatus.OK);
     }
 
     @PostMapping(value = "/transaction")
