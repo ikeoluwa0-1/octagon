@@ -1,0 +1,171 @@
+package com.coralpay.jcard.util;
+
+
+import com.coralpay.jcard.dto.response.MailResponse;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.gson.Gson;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestTemplate;
+
+import java.net.URI;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.Map;
+import java.util.Objects;
+
+import static com.coralpay.jcard.util.Ssa.disableSslVerification;
+
+@Component
+public class RestClient {
+
+
+
+    private static final Gson gson = new Gson();
+
+    private final RestTemplate restTemplate = new RestTemplate();
+
+    private static final Logger logger = LoggerFactory.getLogger(RestClient.class);
+
+
+    public ResponseEntity<String> defaultPostAsResponseEntity(String requestUrl , Object requestJson) {
+        try {
+            URI uri = new URI(requestUrl);
+            HttpHeaders httpHeaders = new HttpHeaders();
+            HttpEntity<String> requestEntity = new HttpEntity<>(convertToJsonString(requestJson), httpHeaders);
+            disableSslVerification();
+            ResponseEntity<String> result = restTemplate.exchange(uri, HttpMethod.POST, requestEntity, String.class);
+            logger.info("default post to {} is: {}",requestUrl, result.getBody());
+            return result;
+        }
+        catch (Exception restClientResponseException){
+            logger.error("An API error occurred: ", restClientResponseException);
+        }
+        return null;
+    }
+
+    public Object defaultPostAsObject(String requestJson, String requestUrl, Map<String, String> headers){
+        try {
+            URI uri = new URI(requestUrl);
+            HttpHeaders httpHeaders = new HttpHeaders();
+            headers.forEach(httpHeaders::set);
+            HttpEntity<String> requestEntity = new HttpEntity<>(requestJson, httpHeaders);
+            disableSslVerification();
+            ResponseEntity<Object> result = restTemplate.exchange(uri, HttpMethod.POST, requestEntity, Object.class);
+            if (result.getStatusCodeValue() == 200) {
+                LoggerUtility.logInfo("defaultPost","default post to "+ requestUrl + " is: "+ result.getBody());
+                return result.getBody();
+            }
+            LoggerUtility.logInfo("defaultPost","default post to "+ requestUrl + " is: "+ result.getBody());
+        }
+        catch (Exception restClientResponseException){
+            logger.error("An API error occurred: ", restClientResponseException);
+        }
+        return null;
+    }
+
+    public String defaultPostAsString(String requestJson, String requestUrl, Map<String, String> headers){
+        try {
+            URI uri = new URI(requestUrl);
+            HttpHeaders httpHeaders = new HttpHeaders();
+            headers.forEach(httpHeaders::set);
+            HttpEntity<String> requestEntity = new HttpEntity<>(requestJson, httpHeaders);
+            disableSslVerification();
+            ResponseEntity<String> result = restTemplate.exchange(uri, HttpMethod.POST, requestEntity, String.class);
+            if (result.getStatusCodeValue() == 200) {
+                LoggerUtility.logInfo("defaultPost","default post to "+ requestUrl + " is: "+ result.getBody());
+                return result.getBody();
+            }
+            LoggerUtility.logInfo("defaultPost","default post to "+ requestUrl + " is: "+ result.getBody());
+        }
+        catch (Exception restClientResponseException){
+            logger.error("An API error occurred: ", restClientResponseException);
+        }
+        return null;
+    }
+
+    public String defaultGet(String requestUrl, Map<String, String> headers){
+        try {
+            URI uri = new URI(requestUrl);
+            HttpHeaders httpHeaders = new HttpHeaders();
+            headers.forEach(httpHeaders::set);
+            HttpEntity<String> requestEntity = new HttpEntity<>(httpHeaders);
+            disableSslVerification();
+            LoggerUtility.logInfo("defaultGet","default get to "+ requestUrl);
+            ResponseEntity<String> result = restTemplate.exchange(uri, HttpMethod.GET, requestEntity, String.class);
+            logger.info("default get to {} is: {}",requestUrl, result.getBody());
+            return result.getBody();
+        }
+        catch (Exception restClientResponseException){
+            LoggerUtility.logError("defaultGet","An API error occurred: "+ restClientResponseException.getMessage());
+            return null;
+        }
+    }
+
+
+
+//    public String getBase64EncodedAuth(String username, String password) {
+//        BASE64Encoder enc = new BASE64Encoder();
+//        String paramsToEncode = username+":"+password;
+//
+//        return enc.encode( paramsToEncode.getBytes()).trim();
+//    }
+
+    public String sha512hash(String data) throws NoSuchAlgorithmException {
+        MessageDigest md = MessageDigest.getInstance("SHA-512");
+        md.update(data.getBytes());
+        byte[] byteData = md.digest();
+        StringBuffer hashCodeBuffer = new StringBuffer();
+        for (int i = 0; i < byteData.length; i++) {
+            hashCodeBuffer.append(Integer.toString((byteData[i] & 0xff) + 0x100, 16).substring(1));
+        }
+        return hashCodeBuffer.toString();
+    }
+
+    public static String convertToJsonString(Object request) {
+        ObjectMapper objectMapper = new ObjectMapper();
+
+        try {
+            return objectMapper.writeValueAsString(request);
+        } catch (JsonProcessingException e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+
+    HttpHeaders createMailHeaders() {
+        return new HttpHeaders() {{
+            set( "Content-Type", "application/json;charset=utf-8");
+            set( "Accept", "application/json;charset=utf-8");
+            set( "User-Agent", "Application" );
+        }};
+    }
+
+    public MailResponse sendOtp(String requestJson, String requestUrl){
+        MailResponse handler = new MailResponse();
+        try {
+            URI uri = new URI(requestUrl);
+            HttpEntity<String> requestEntity = new HttpEntity<>(requestJson,createMailHeaders());
+            disableSslVerification();
+            ResponseEntity<MailResponse> result = restTemplate.exchange(uri, HttpMethod.POST, requestEntity, MailResponse.class);
+            if (result.getStatusCodeValue() == 200) {
+                handler.setResponseCode(Objects.requireNonNull(result.getBody()).getResponseCode());
+                handler.setResponseMessage(result.getBody().getResponseMessage());
+            }
+            LoggerUtility.logInfo("sendOtp", "The mail response: " + handler);
+
+            return handler;
+        }
+        catch (Exception restClientResponseException){
+            LoggerUtility.logInfo("sendOtp", "An API error occurred: " + restClientResponseException);
+        }
+        return null;
+    }
+
+}

@@ -9,6 +9,8 @@ public class ResponseCode {
     public static final String BAD_REQUEST = "0006";
     public static final String GENERAL_ERROR = "0009";
     public static final String FAILED ="0004";
+    public static final String DUPLICATE_OR_CONFLICT = "0094";
+    public static final String UNAUTHORIZED = "0401";
 
     // Card-related Error Codes
     public static final String HONOR_WITH_IDENTIFICATION = "0001";
@@ -103,6 +105,8 @@ public class ResponseCode {
             case BAD_REQUEST: return "Bad Request";
             case GENERAL_ERROR: return "General Error";
             case FAILED: return "Failed";
+            case DUPLICATE_OR_CONFLICT: return "Duplicate or conflict";
+            case UNAUTHORIZED: return "Unauthorized";
             default: return "Unknown response code";
         }
     }

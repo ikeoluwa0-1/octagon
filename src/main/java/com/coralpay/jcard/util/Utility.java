@@ -4,7 +4,9 @@ import com.coralpay.jcard.exception.IllegalArgumentException;
 import org.springframework.stereotype.Component;
 
 import java.security.SecureRandom;
+import java.time.LocalDateTime;
 import java.util.Base64;
+import java.util.Random;
 
 @Component
 public class Utility {
@@ -72,6 +74,20 @@ public class Utility {
         public V getValue() {
             return value;
         }
+    }
+
+    public static String generateOTP() {
+        Random random = new Random();
+        // Generate a random 4-digit number (1000-9999)
+        int otp = 1000 + random.nextInt(9000);
+        return String.valueOf(otp);
+    }
+
+    public static LocalDateTime tokenExpiration() {
+        LocalDateTime currentDateTime = LocalDateTime.now();
+        // Add 10 minutes to the current date and time
+        LocalDateTime newDateTime = currentDateTime.plusMinutes(5);
+        return newDateTime;
     }
 
 
