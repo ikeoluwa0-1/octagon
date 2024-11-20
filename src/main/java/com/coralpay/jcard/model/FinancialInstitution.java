@@ -22,8 +22,7 @@ public class FinancialInstitution extends CoreEntity{
     @Column(nullable = false, unique = true)
     private String bin; // BIN (first 6–8 digits of the card number)
     @Column(nullable = false)
-    private String name;
-    @Column(nullable = false)
+    private String name; // Name of the institution
     private String institutionCode;
     private String country;
     private String contactDetails;

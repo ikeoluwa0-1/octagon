@@ -1,16 +1,26 @@
 package com.coralpay.jcard.service;
 
+import com.coralpay.jcard.constants.ResponseCode;
 import com.coralpay.jcard.dto.request.TransactionRequest;
+import com.coralpay.jcard.dto.response.BalanceDto;
 import com.coralpay.jcard.dto.response.TransactionResponse;
 import com.coralpay.jcard.exception.AbstractException;
+import com.coralpay.jcard.exception.BadRequest;
 import com.coralpay.jcard.model.FinancialInstitution;
 import com.coralpay.jcard.model.TransactionRecord;
 import com.coralpay.jcard.repository.TransactionRecordRepository;
+import com.coralpay.jcard.util.LoggerUtility;
+import com.coralpay.jcard.util.ResponseUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
+
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeFormatter;
 
 @Slf4j
 @Service
@@ -22,8 +32,17 @@ public class TransactionService {
     private final TransactionRecordRepository transactionRecordRepository;
     private final ModelMapper modelMapper;
 
+    @Value("${use.mocked.response}")
+    private boolean useMockResponse;
+
     public TransactionResponse processTransaction(TransactionRequest transactionRequest) {
+        TransactionResponse transactionResponse;
+        transactionResponse = validateProcessTransaction(transactionRequest);
+        if(transactionResponse != null) {
+            return transactionResponse;
+        }
         try {
+            handleDateTimeFields(transactionRequest);
             // Map the transaction request to a TransactionRecord entity and save it
             TransactionRecord transaction = modelMapper.map(transactionRequest, TransactionRecord.class);
             transactionRecordRepository.save(transaction);
@@ -42,7 +61,9 @@ public class TransactionService {
 
             // Send the transaction to the bank via the webhook URL
             String webhookUrl = financialInstitution.getWebhookUrl();
-            return sendTransactionToBank(webhookUrl, transactionRequest);
+            TransactionResponse response = sendTransactionToBank(webhookUrl, transactionRequest);
+
+            return response;
 
         } catch (Exception e) {
             log.error("Error processing transaction: {}", e.getMessage(), e);
@@ -50,8 +71,33 @@ public class TransactionService {
         }
     }
 
+    private void handleDateTimeFields(TransactionRequest transactionRequest) {
+
+        if (transactionRequest.getLocalDate() != null && !transactionRequest.getLocalDate().isEmpty()) {
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssZ");
+            OffsetDateTime parsedLocalDateTime = OffsetDateTime.parse(transactionRequest.getLocalDate(), formatter);
+            transactionRequest.setLocalDate(parsedLocalDateTime.toString());
+        } else {
+            transactionRequest.setLocalDate(OffsetDateTime.now().toString());
+        }
+
+        if (transactionRequest.getCaptureDate() != null && !transactionRequest.getCaptureDate().isEmpty()) {
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssZ");
+            OffsetDateTime parsedCaptureDateTime = OffsetDateTime.parse(transactionRequest.getCaptureDate(), formatter);
+            transactionRequest.setCaptureDate(parsedCaptureDateTime.toString());
+        } else {
+            transactionRequest.setCaptureDate(OffsetDateTime.now().toString());
+        }
+    }
+
+
+    // Sends the transaction to the bank via the provided webhook URL
     private TransactionResponse sendTransactionToBank(String webhookUrl, TransactionRequest request) {
         try {
+            if (useMockResponse) {
+                return sendTransactionToBankMock(request);
+            }
+
             // Send POST request to the bank and capture the response
             TransactionResponse transactionResponse = restTemplate.postForObject(webhookUrl, request, TransactionResponse.class);
 
@@ -66,5 +112,56 @@ public class TransactionService {
             log.error("Error sending transaction to bank at webhook URL {}: {}", webhookUrl, e.getMessage(), e);
             throw new AbstractException("Error sending transaction to bank: " + e.getMessage());
         }
+    }
+
+    private TransactionResponse sendTransactionToBankMock(TransactionRequest request) {
+        TransactionResponse response = new TransactionResponse();
+
+        String currency = request.getTransactionCurrency();
+        BigDecimal requestAmount = request.getTransactionAmount();
+        String approvalCode = String.format("%06d", (int) (Math.random() * 1_000_000));
+        BigDecimal approvalAmount = new BigDecimal(String.valueOf(requestAmount)).add(BigDecimal.valueOf(200));
+
+        BalanceDto balanceDto = new BalanceDto();
+        balanceDto.setCurrency(currency);
+        balanceDto.setAmount(BigDecimal.valueOf(100000));
+
+        response.setResponseCode("0000");
+        response.setResponseMessage("success");
+        response.setAvailableBalance(balanceDto);
+        response.setLedgerBalance(balanceDto);
+        response.setSuccess(true);
+        response.setApprovalCode(approvalCode);
+        response.setApprovalAmount(approvalAmount);
+
+        return response;
+    }
+
+    private TransactionResponse validateProcessTransaction(TransactionRequest request) {
+        if (request == null) {
+            LoggerUtility.logInfo("processTransaction", "Request cannot be null");
+            return TransactionResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Request cannot be null");
+        }
+
+        if (request.getTransactionAmount() == null || request.getTransactionAmount().compareTo(BigDecimal.ZERO) <= 0) {
+            LoggerUtility.logInfo("processTransaction", "Transaction Amount must be greater than zero " + request.getTransactionAmount());
+            return TransactionResponse.fromCodeAndDescription(ResponseCode.INVALID_AMOUNT, "Transaction Amount must be greater than zero ");
+        }
+
+        if (request.getTransactionCurrency() == null || request.getTransactionCurrency().isEmpty()) {
+            LoggerUtility.logInfo("processTransaction", "Transaction Currency cannot be empty " + request.getTransactionCurrency());
+            return TransactionResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Transaction Currency cannot be empty ");
+        }
+
+        if (request.getCardNo() == null || request.getCardNo().length() != 16) {
+            LoggerUtility.logInfo("processTransaction", "Card number must be 16 digits long" + request.getCardNo());
+            return TransactionResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Card number must be 16 digits long");
+        }
+
+        if (request.getStan() == null || request.getStan().isEmpty()) {
+            LoggerUtility.logInfo("processTransaction", "STAN cannot be null or empty" + request.getStan());
+            return TransactionResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "STAN cannot be null or empty");
+        }
+        return null;
     }
 }

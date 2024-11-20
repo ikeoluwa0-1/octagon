@@ -1,7 +1,8 @@
 package com.coralpay.jcard.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.*;
-
 import java.math.BigDecimal;
 
 @Getter
@@ -9,6 +10,8 @@ import java.math.BigDecimal;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
+@JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class TransactionResponse {
         private String responseCode;
         private String responseMessage;
@@ -18,4 +21,10 @@ public class TransactionResponse {
         private String approvalCode;
         private BigDecimal approvalAmount;
 
+        public static TransactionResponse fromCodeAndDescription(String code, String description) {
+                TransactionResponse transactionResponse = new TransactionResponse();
+                transactionResponse.setResponseCode(code);
+                transactionResponse.setResponseMessage(description);
+                return transactionResponse;
+        }
 }

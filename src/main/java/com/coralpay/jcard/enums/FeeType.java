@@ -1,5 +1,6 @@
 package com.coralpay.jcard.enums;
 
+
 public enum FeeType {
     ISSUER("Issuer fee"),
     ACQUIRER("Acquirer fee"),

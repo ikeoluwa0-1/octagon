@@ -1,10 +1,12 @@
 package com.coralpay.jcard.model;
 
+import com.coralpay.jcard.enums.AccountType;
+import com.coralpay.jcard.enums.EventType;
 import jakarta.persistence.*;
 import lombok.*;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 
 @Builder
@@ -20,10 +22,10 @@ public class TransactionRecord {
     private Long id;
     private Long jcardId;
     private String groupId;
-    private LocalDateTime localDate;
-    private LocalDateTime captureDate;
+    private OffsetDateTime localDate;
+    private OffsetDateTime captureDate;
     private String token;
-    private String card_no;
+    private String cardNo;
     private String stan;
     private String rrn;
     private BigDecimal transactionAmount;
@@ -36,8 +38,13 @@ public class TransactionRecord {
     private String cashbackBillingCurrency;
     private String responseCode;
     private boolean forcePost;
-    private String accountType;
-    private String eventType;
+
+    @Enumerated(EnumType.STRING)
+    private AccountType accountType;
+
+    @Enumerated(EnumType.STRING)
+    private EventType eventType;
+
     private String sourceAccount;
     private String destinationAccount;
 
