@@ -1,0 +1,110 @@
+package com.coralpay.jcard.controller;
+
+import com.coralpay.jcard.dto.request.*;
+import com.coralpay.jcard.dto.response.Response;
+import com.coralpay.jcard.dto.response.UserResponse;
+import com.coralpay.jcard.service.UserService;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+
+
+@RequiredArgsConstructor
+@RestController
+@RequestMapping("/api/user")
+@Api(tags = "User Management")
+public class UserController {
+
+
+    private final UserService userService;
+
+    @PostMapping(value = "/create")
+    @ApiOperation("Create User")
+    public ResponseEntity<UserResponse> createUser(@RequestBody UserRequest userRequest) {
+        UserResponse userResponse = userService.createUser(userRequest);
+        return new ResponseEntity<>(userResponse, HttpStatus.CREATED);
+    }
+
+    @PutMapping(value = "/togglestatus")
+    @ApiOperation("Toggle User Status")
+    public ResponseEntity<UserResponse> toggleUserStatus(@Validated @RequestBody UserStatus userStatus) {
+        UserResponse user = userService.toggleUserStatus(userStatus);
+        return new ResponseEntity<>(user, HttpStatus.OK);
+    }
+
+    @GetMapping
+    @ApiOperation("Get User by username")
+    public ResponseEntity<UserResponse> getUser(@RequestParam String username) {
+        UserResponse user = userService.getUser(username);
+        return new ResponseEntity<>(user, HttpStatus.OK);
+    }
+
+    @GetMapping(value = "/list")
+    @ApiOperation("Fetch Users for institution")
+    public ResponseEntity<?> listUsers(@RequestParam(required = true) String institutionId,
+                                             @RequestParam(required = false) String username,
+                                             @RequestParam(required = false) String firstname,
+                                             @RequestParam(required = false) String lastname,
+                                             @RequestParam(required = false) String role,
+                                             @RequestParam(defaultValue = "0") Integer page,
+                                             @RequestParam(defaultValue = "10") Integer pageSize) {
+        Response response = new Response();
+        response = userService.paginatedUsers(institutionId, username, firstname, lastname, role, page, pageSize);
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @PutMapping(value = "/updateuser")
+    @ApiOperation("Update User")
+    public ResponseEntity<UserResponse> updateUser(@Validated @RequestBody UserRequest userRequest) {
+        UserResponse user = userService.updateUser(userRequest);
+        return new ResponseEntity<>(user, HttpStatus.OK);
+    }
+
+    @PutMapping("/unlock")
+    public ResponseEntity<UserResponse> unlockUser(@Validated @RequestBody UserDto request){
+        UserResponse user = userService.unlockUser(request.getUsername());
+        return new ResponseEntity<>(user, HttpStatus.OK);
+    }
+
+    @PutMapping(value = "/passwordactivation")
+    @ApiOperation("Activate User password")
+    public ResponseEntity<UserResponse> passwordActivation(@Validated @RequestBody PasswordActivationRequest passwordActivationRequest) {
+        UserResponse user = userService.updateUserPassword(passwordActivationRequest);
+        return new ResponseEntity<>(user, HttpStatus.OK);
+    }
+
+    @PutMapping("/changepassword")
+    @ApiOperation("Change  User password")
+    public ResponseEntity<UserResponse> changePassword(@Validated @RequestBody ChangePasswordDto request){
+        UserResponse user = userService.changePassword(request);
+        return new ResponseEntity<>(user, HttpStatus.OK);
+    }
+
+    @PutMapping("/forgetpassword")
+    @ApiOperation("Forgot User password")
+    public ResponseEntity<?> forgetPassword(@Validated @RequestBody UserDto request){
+        Response response = userService.forgetPassword(request);
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @PutMapping("/resendotp")
+    @ApiOperation("Resend OTP")
+    public ResponseEntity<?> resendOTP(@Validated @RequestBody UserDto request){
+        Response response = userService.resendOTP(request);
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @PutMapping("/resetPassword")
+    @ApiOperation("Reset Password")
+    public ResponseEntity<?> resetPassword(@Validated @RequestBody UserOTPDto request){
+        UserResponse response = userService.resetPassword(request);
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+
+
+}

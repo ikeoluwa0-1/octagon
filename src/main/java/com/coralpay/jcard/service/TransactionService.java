@@ -4,15 +4,11 @@ import com.coralpay.jcard.constants.ResponseCode;
 import com.coralpay.jcard.dto.request.TransactionRequest;
 import com.coralpay.jcard.dto.response.BalanceDto;
 import com.coralpay.jcard.dto.response.TransactionResponse;
-import com.coralpay.jcard.exception.AbstractException;
-import com.coralpay.jcard.exception.BadRequest;
 import com.coralpay.jcard.model.FinancialInstitution;
 import com.coralpay.jcard.model.TransactionRecord;
 import com.coralpay.jcard.repository.TransactionRecordRepository;
 import com.coralpay.jcard.util.LoggerUtility;
-import com.coralpay.jcard.util.ResponseUtil;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -22,7 +18,7 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 
-@Slf4j
+
 @Service
 @RequiredArgsConstructor
 public class TransactionService {
@@ -55,8 +51,8 @@ public class TransactionService {
 
             // Validate that the financial institution and its webhook URL exist
             if (financialInstitution == null || financialInstitution.getWebhookUrl() == null) {
-                log.error("Financial institution not found or missing webhook URL for BIN: {}", bin);
-                throw new AbstractException("Financial institution not found or missing webhook URL for BIN: " + bin);
+                LoggerUtility.logInfo("processTransaction", "Financial institution not found or missing webhook URL for BIN: " + bin);
+                return TransactionResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "Financial institution not found or missing webhook URL for BIN: " + bin);
             }
 
             // Send the transaction to the bank via the webhook URL
@@ -66,8 +62,8 @@ public class TransactionService {
             return response;
 
         } catch (Exception e) {
-            log.error("Error processing transaction: {}", e.getMessage(), e);
-            throw new AbstractException("Error processing transaction: " + e.getMessage());
+            LoggerUtility.logError("processTransaction", "Error processing transaction: " + e.getMessage() + e);
+            return TransactionResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "Error processing transaction: " + e.getMessage());
         }
     }
 
@@ -102,15 +98,15 @@ public class TransactionService {
             TransactionResponse transactionResponse = restTemplate.postForObject(webhookUrl, request, TransactionResponse.class);
 
             if (transactionResponse == null) {
-                log.error("Received null response from bank at webhook URL: {}", webhookUrl);
-                throw new AbstractException("Received null response from bank");
+                LoggerUtility.logError("sendTransactionToBank", "Received null response from bank at webhook URL: " + webhookUrl);
+                return TransactionResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "Received null response from bank");
             }
 
             return transactionResponse;
 
         } catch (Exception e) {
-            log.error("Error sending transaction to bank at webhook URL {}: {}", webhookUrl, e.getMessage(), e);
-            throw new AbstractException("Error sending transaction to bank: " + e.getMessage());
+            LoggerUtility.logError("sendTransactionToBank", "Error sending transaction to bank at webhook URL: "+ webhookUrl + e.getMessage() + e);
+            return TransactionResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR,"Error sending transaction to bank: " + e.getMessage());
         }
     }
 

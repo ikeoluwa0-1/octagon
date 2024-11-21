@@ -2,10 +2,10 @@ package com.coralpay.jcard.model;
 
 import com.coralpay.jcard.enums.AccountType;
 import com.coralpay.jcard.enums.EventType;
-import jakarta.persistence.*;
 import lombok.*;
+
+import javax.persistence.*;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.util.List;
 

@@ -2,6 +2,7 @@ package com.coralpay.jcard.dto.request;
 
 import com.coralpay.jcard.enums.FeeType;
 import lombok.*;
+
 import java.math.BigDecimal;
 
 @Data
