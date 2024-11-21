@@ -1,17 +1,22 @@
 package com.coralpay.jcard.service;
 
-import com.coralpay.jcard.exception.BadRequest;
-import com.coralpay.jcard.model.AuthData;
-import com.coralpay.jcard.model.FinancialInstitution;
-import com.coralpay.jcard.repository.FinancialInstitutionRepository;
-import com.coralpay.jcard.util.ResponseUtil;
+import com.coralpay.jcard.config.CustomUserDetailsService;
+import com.coralpay.jcard.constants.ResponseCode;
+import com.coralpay.jcard.dto.request.LoginRequest;
+import com.coralpay.jcard.dto.response.LoginResponse;
+import com.coralpay.jcard.model.User;
+import com.coralpay.jcard.util.LoggerUtility;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
@@ -22,6 +27,7 @@ import java.util.Map;
 import java.util.function.Function;
 
 @Service
+@RequiredArgsConstructor
 public class AuthService {
 
     @Value("${auth.secret-key}")
@@ -39,11 +45,95 @@ public class AuthService {
     @Value("${auth.token.expiresDuration}")
     private Long expiresDuration;
 
-    private final FinancialInstitutionRepository financialInstitutionRepository;
+    @Value("${login.attempt}")
+    private int loginAttempt;
 
-    @Autowired
-    public AuthService(FinancialInstitutionRepository financialInstitutionRepository) {
-        this.financialInstitutionRepository = financialInstitutionRepository;
+    private final AuthenticationManager authenticationManager;
+
+    private final CustomUserDetailsService userDetailsService;
+
+    private final UserService userService;
+
+
+    public LoginResponse loginUser(LoginRequest loginRequest) {
+        if (loginRequest.getUsername() == null || loginRequest.getUsername().isEmpty()) {
+            return LoginResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Username is required");
+        }
+        if (loginRequest.getPassword() == null || loginRequest.getPassword().isEmpty()) {
+            return LoginResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "password is required");
+        }
+
+        LoginResponse loginResponse = new LoginResponse();
+        LoggerUtility.logInfo("loginUser", ":::::::::: login Request %s::::::::::::: " + loginRequest.getUsername());
+        User user = userService.loginUser(loginRequest);
+        if (user != null) {
+            if (user.getLoginStatus()) {
+                // FIRST TIME LOGIN
+                if (user.getPasswordChangedDate() == null) {
+                    return LoginResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "Change password Required, account has not been activated");
+                }
+                if (!user.getIsActive()) {
+                    return LoginResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "PortalUser Account Deactivated, please contact Administrator");
+                }
+                if ((user.getLoginAttempt() != null && user.getLoginAttempt() >= loginAttempt) || user.getLockedDate() != null) {
+                    // lock account after x failed attempts or locked date is not null
+                    userService.lockLogin(user.getUsername());
+                    return LoginResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "This account has been locked, Kindly contact Administrator");
+                }
+            } else {
+                // update login failed count and failed login date
+                userService.updateFailedLogin(user.getUsername());
+                return LoginResponse.fromCodeAndDescription(ResponseCode.UNAUTHORIZED, "Invalid Login details.");
+            }
+        } else {
+            // NO NEED TO update login failed count and failed login date SINCE IT DOES NOT EXIST
+            return LoginResponse.fromCodeAndDescription(ResponseCode.UNAUTHORIZED, "Login details do not exist");
+        }
+
+
+        Authentication authentication = authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(user.getUsername(), loginRequest.getPassword())
+        );
+
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+
+        final UserDetails userDetails = userDetailsService.loadUserByUsername(loginRequest.getUsername());
+        String token = generateToken(userDetails);
+
+        userService.updateLogin(user.getUsername());
+
+        loginResponse.setToken("Bearer "+token);
+        loginResponse.setUsername(user.getUsername());
+        loginResponse.setInstitutionId(user.getInstitutionId());
+        loginResponse.setFirstname(user.getFirstname());
+        loginResponse.setLastname(user.getLastname());
+        loginResponse.setIsActive(user.getIsActive());
+        loginResponse.setCreatedDate(user.getCreatedDate());
+        loginResponse.setRoles(user.getRoles());
+        loginResponse.setResponseCode(ResponseCode.SUCCESSFUL);
+        loginResponse.setResponseMessage("Successful");
+        return loginResponse;
+    }
+
+
+    public String generateToken(UserDetails userDetails) {
+        Map<String, Object> claims = new HashMap<>();
+        return createToken(claims, userDetails.getUsername());
+    }
+
+    private String createToken(Map<String, Object> claims, String subject) {
+        Date now = new Date();
+        Date expiryDate = new Date(now.getTime() + expiresDuration);
+        claims.put("username", subject);
+        return Jwts.builder()
+                .setClaims(claims)
+                .setSubject(subject)
+                .setIssuer(issuer)
+                .setAudience(audience)
+                .setIssuedAt(now)
+                .setExpiration(expiryDate)
+                .signWith(getSigningKey(), SignatureAlgorithm.HS256)
+                .compact();
     }
 
     private Key getSigningKey() {
@@ -51,59 +141,18 @@ public class AuthService {
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
-    public AuthData generateAuthToken(String clientId, String clientSecret) {
-        FinancialInstitution institution = financialInstitutionRepository.findByClientId(clientId)
-                .filter(fi -> clientSecret.equals(fi.getClientSecret()))
-                .orElseThrow(() -> new BadRequest(
-                        ResponseUtil.createResponseHeader("01", "Invalid client credentials"),
-                        BadRequest.ErrorContext.AUTHENTICATE
-                ));
-
-        Map<String, Object> claims = getClaims(clientId);
-        String token = createToken(claims);
-
-        AuthData authData = new AuthData();
-        authData.setTokenType("Bearer");
-        authData.setAccessToken("Bearer " + token);
-        authData.setExpiresIn(expiresIn);
-        authData.setExpiresOn(System.currentTimeMillis() + expiresDuration);
-        authData.setNotBefore(new Date().toString());
-
-        return authData;
+    public Boolean validateToken(String token, UserDetails userDetails) {
+        final String username = extractUsername(token);
+        return (username.equals(userDetails.getUsername()) && !isTokenExpired(token));
     }
 
-    public String generateToken(Map<String, Object> extraClaims, UserDetails userDetails) {
-        extraClaims.put("clientId", userDetails.getUsername());
-        return Jwts.builder()
-                .setClaims(extraClaims)
-                .setSubject(userDetails.getUsername())
-                .setIssuer(issuer)
-                .setAudience(audience)
-                .setIssuedAt(new Date())
-                .setExpiration(new Date(System.currentTimeMillis() + expiresDuration))
-                .signWith(getSigningKey(), SignatureAlgorithm.HS256)
-                .compact();
-    }
-
-    public boolean isTokenValid(String token, String clientId) {
-        final String tokenClientId = extractClaim(token, claims -> claims.get("clientId", String.class));
-        return (clientId.equals(tokenClientId)) && !isTokenExpired(token);
-    }
-
-    private String createToken(Map<String, Object> claims) {
-        return Jwts.builder()
-                .setClaims(claims)
-                .setIssuer(issuer)
-                .setAudience(audience)
-                .setIssuedAt(new Date())
-                .setSubject(String.valueOf(claims.get("clientId")))
-                .setExpiration(new Date(System.currentTimeMillis() + expiresDuration))
-                .signWith(getSigningKey(), SignatureAlgorithm.HS256)
-                .compact();
-    }
-
-    public String extractClientId(String token) {
+    public String extractUsername(String token) {
         return extractClaim(token, Claims::getSubject);
+    }
+
+    public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
+        final Claims claims = extractAllClaims(token);
+        return claimsResolver.apply(claims);
     }
 
     private Claims extractAllClaims(String token) {
@@ -114,18 +163,11 @@ public class AuthService {
                 .getBody();
     }
 
-    public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
-        final Claims claims = extractAllClaims(token);
-        return claimsResolver.apply(claims);
+    private Boolean isTokenExpired(String token) {
+        return extractExpiration(token).before(new Date());
     }
 
-    private boolean isTokenExpired(String token) {
-        return extractClaim(token, Claims::getExpiration).before(new Date());
-    }
-
-    private Map<String, Object> getClaims(String clientId) {
-        Map<String, Object> claims = new HashMap<>();
-        claims.put("clientId", clientId);
-        return claims;
+    public Date extractExpiration(String token) {
+        return extractClaim(token, Claims::getExpiration);
     }
 }

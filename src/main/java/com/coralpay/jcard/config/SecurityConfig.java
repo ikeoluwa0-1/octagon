@@ -24,7 +24,6 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
     @Autowired
     private JwtAuthenticationEntryPoint unauthorizedHandler;
 
-
     @Bean(name = "customJwtAuthenticationFilter")
     public JwtAuthenticationFilter customJwtAuthenticationFilter() {
         return new JwtAuthenticationFilter();
@@ -61,7 +60,8 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
                         "/swagger-resources/configuration/ui",
                         "/swagger-resources/configuration/security",
                         "/swagger-ui.html",
-                        "/authenticate"
+                        "/api/authenticate/login",
+                        "/transaction"
                 ).permitAll()
                 .anyRequest().authenticated();
 

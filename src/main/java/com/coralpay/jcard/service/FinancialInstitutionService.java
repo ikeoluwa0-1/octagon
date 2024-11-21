@@ -64,13 +64,13 @@ public class FinancialInstitutionService {
             institution.setWebhookUrl(request.getWebhookUrl());
             institution.setCreatedDate(LocalDateTime.now());
 
-            // Generate clientId and clientSecret
-            institution.setClientId(Utility.generateClientId(request.getName()));
-            institution.setClientSecret(Utility.generateClientSecret(12));
+            institution.setAuthKey(Utility.generateClientSecret(50));
 
             financialInstitutionRepository.save(institution);
             LoggerUtility.logInfo("createFinancialInstitution", "Financial Institution created - " + institution);
 
+            financialInstitutionResponse.setBin(institution.getBin());
+            financialInstitutionResponse.setInstitutionCode(institution.getInstitutionCode());
             financialInstitutionResponse.setResponseCode(ResponseCode.SUCCESSFUL);
             financialInstitutionResponse.setResponseMessage("institution Created Successfully");
             getResponse(financialInstitutionResponse, institution);
@@ -93,7 +93,7 @@ public class FinancialInstitutionService {
         financialInstitutionResponse.setContactDetails(institution.getContactDetails());
         financialInstitutionResponse.setIsActive(institution.getIsActive());
         financialInstitutionResponse.setWebhookUrl(institution.getWebhookUrl());
-        financialInstitutionResponse.setClientId(institution.getClientId());
+        financialInstitutionResponse.setAuthKey(institution.getAuthKey());
         financialInstitutionResponse.setCreatedDate(institution.getCreatedDate());
     }
 

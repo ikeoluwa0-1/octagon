@@ -74,7 +74,7 @@ public class UserService {
             user.setLastname(userRequest.getLastname());
             user.setPassword(PasswordEncryptor.encryptPassword(userRequest.getPassword()));
             user.setIsActive(true);
-            user.setRole(userRequest.getRole());
+            //user.setRole(userRequest.getRole());
             user.setCreatedDate(LocalDateTime.now());
 //            userRole.setUserId(user.getUsername());
 //            userRole.setRoleName(Roles.valueOf(userRequest.getRole().toUpperCase()).name());
@@ -114,7 +114,7 @@ public class UserService {
             userResponse.setFirstname(user.getFirstname());
             userResponse.setIsActive(user.getIsActive());
             userResponse.setCreatedDate(user.getCreatedDate());
-            userResponse.setRole(user.getRole());
+            //userResponse.setRole(user.getRole());
         } catch (Exception e) {
             LoggerUtility.logInfo("createUser", "Error encountered while trying to create user: " + e.getMessage());
             e.printStackTrace();
@@ -166,7 +166,7 @@ public class UserService {
             userResponse.setFirstname(userDetails.getFirstname());
             userResponse.setLastname(userDetails.getLastname());
             userResponse.setCreatedDate(userDetails.getCreatedDate());
-            userResponse.setRole(userDetails.getRole());
+           // userResponse.setRole(userDetails.getRole());
             userResponse.setResponseCode(ResponseCode.SUCCESSFUL);
             userResponse.setResponseMessage(userDetails.getUsername().toUpperCase() + " STATUS HAS BEEN UPDATED");
         } catch (Exception e) {
@@ -197,7 +197,7 @@ public class UserService {
             userResponse.setLastname(user.getLastname());
             userResponse.setIsActive(user.getIsActive());
             userResponse.setCreatedDate(user.getCreatedDate());
-            userResponse.setRole(user.getRole());
+            //userResponse.setRole(user.getRole());
             userResponse.setResponseCode(ResponseCode.SUCCESSFUL);
             userResponse.setResponseMessage("Successful");
         } catch (Exception e) {
@@ -232,7 +232,7 @@ public class UserService {
                 response.setLastname(user.getLastname());
                 response.setIsActive(user.getIsActive());
                 response.setCreatedDate(user.getCreatedDate());
-                response.setRole(user.getRole());
+              //  response.setRole(user.getRole());
                 userResponses.add(response);
             }
 
@@ -266,7 +266,7 @@ public class UserService {
                 response.setLastname(user.getLastname());
                 response.setIsActive(user.getIsActive());
                 response.setCreatedDate(user.getCreatedDate());
-                response.setRole(user.getRole());
+             //   response.setRole(user.getRole());
                 userResponses.add(response);
             }
 
@@ -317,7 +317,7 @@ public class UserService {
             userResponse.setFirstname(userDetails.getFirstname());
             userResponse.setIsActive(userDetails.getIsActive());
             userResponse.setCreatedDate(userDetails.getCreatedDate());
-            userResponse.setRole(userDetails.getRole());
+           // userResponse.setRole(userDetails.getRole());
             userResponse.setResponseCode(ResponseCode.SUCCESSFUL);
             userResponse.setResponseMessage("Successful");
         } catch (Exception e) {
@@ -542,7 +542,7 @@ public class UserService {
                 response.setLastname(user.getLastname());
                 response.setIsActive(user.getIsActive());
                 response.setCreatedDate(user.getCreatedDate());
-                response.setRole(user.getRole());
+             //   response.setRole(user.getRole());
                 userResponses.add(response);
             }
 
@@ -560,7 +560,7 @@ public class UserService {
 
     }
 
-    public Response paginatedUsers(String institutionId, String username, String firstname, String lastname, String role, int page, int pageSize) {
+    public Response paginatedUsers(String institutionId, String username, String firstname, String lastname,  int page, int pageSize) {
 
         if (institutionId == null || institutionId.isEmpty()) {
             LoggerUtility.logInfo("paginatedUsers", "Bad Request. Missing key field: institutionId");
@@ -573,7 +573,7 @@ public class UserService {
         try {
             Pageable pageable = PageRequest.of(page, pageSize, Sort.by(Sort.Direction.DESC, "id"));
             Page<User> pagedResult = userRepository.searchUser(institutionId, username,
-                    firstname, lastname, role, pageable);
+                    firstname, lastname, pageable);
             LoggerUtility.logInfo("paginatedUsers", "All txn size is: " + pagedResult.getSize());
             Page<UserResponse> userResponses = pagedResult.map(this::userResponse);
             response.setCode(ResponseCode.SUCCESSFUL);
@@ -597,7 +597,7 @@ public class UserService {
         response.setLastname(user.getLastname());
         response.setIsActive(user.getIsActive());
         response.setCreatedDate(user.getCreatedDate());
-        response.setRole(user.getRole());
+      //  response.setRole(user.getRole());
         return response;
     }
 

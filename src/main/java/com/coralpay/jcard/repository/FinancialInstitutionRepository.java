@@ -34,7 +34,5 @@ public interface FinancialInstitutionRepository extends JpaRepository<FinancialI
                                       @Param("institutionCode") String firstname,
                                       Pageable pageable);
 
-    //Retrieve Financial Institution by provided Client ID ()
-    Optional<FinancialInstitution> findByClientId(String clientId);
 }
 

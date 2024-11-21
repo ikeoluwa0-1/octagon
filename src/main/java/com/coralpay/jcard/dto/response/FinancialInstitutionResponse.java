@@ -28,7 +28,7 @@ public class FinancialInstitutionResponse {
         private Boolean isActive;
         private String webhookUrl;
         private LocalDateTime createdDate;
-        private String clientId;
+        private String authKey;
         private List<FinancialInstitutionResponse> financialInstitutionResponses;
 
         public static FinancialInstitutionResponse fromCodeAndDescription(String code, String description) {

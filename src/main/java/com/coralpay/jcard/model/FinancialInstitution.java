@@ -28,6 +28,5 @@ public class FinancialInstitution extends CoreEntity{
     private String country;
     private String contactDetails;
     private String webhookUrl;
-    private String clientId;
-    private String clientSecret;
+    private String authKey;
 }
