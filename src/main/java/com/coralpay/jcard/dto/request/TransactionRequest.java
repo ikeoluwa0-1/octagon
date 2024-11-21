@@ -3,6 +3,7 @@ package com.coralpay.jcard.dto.request;
 import com.coralpay.jcard.enums.AccountType;
 import com.coralpay.jcard.enums.EventType;
 import lombok.*;
+
 import java.math.BigDecimal;
 import java.util.List;
 

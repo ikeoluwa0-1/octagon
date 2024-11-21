@@ -10,8 +10,6 @@ import com.coralpay.jcard.repository.UserRepository;
 import com.coralpay.jcard.util.LoggerUtility;
 import com.coralpay.jcard.util.PasswordEncryptor;
 import com.coralpay.jcard.util.Utility;
-import jakarta.persistence.NoResultException;
-import jakarta.persistence.NonUniqueResultException;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.dao.DataAccessException;
@@ -21,6 +19,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
+import javax.persistence.NoResultException;
+import javax.persistence.NonUniqueResultException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;

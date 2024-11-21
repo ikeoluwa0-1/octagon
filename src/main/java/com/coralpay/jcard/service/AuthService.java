@@ -64,7 +64,7 @@ public class AuthService {
 
         AuthData authData = new AuthData();
         authData.setTokenType("Bearer");
-        authData.setAccessToken(token);
+        authData.setAccessToken("Bearer " + token);
         authData.setExpiresIn(expiresIn);
         authData.setExpiresOn(System.currentTimeMillis() + expiresDuration);
         authData.setNotBefore(new Date().toString());

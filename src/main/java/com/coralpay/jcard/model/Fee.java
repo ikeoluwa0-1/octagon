@@ -2,8 +2,9 @@ package com.coralpay.jcard.model;
 
 
 import com.coralpay.jcard.enums.FeeType;
-import jakarta.persistence.*;
 import lombok.*;
+
+import javax.persistence.*;
 
 @Builder
 @AllArgsConstructor

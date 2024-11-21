@@ -44,7 +44,7 @@ public class UserController {
     }
 
     @GetMapping(value = "/list")
-    @ApiOperation("Fetch Users for merchant")
+    @ApiOperation("Fetch Users for institution")
     public ResponseEntity<?> listUsers(@RequestParam(required = true) String institutionId,
                                              @RequestParam(required = false) String username,
                                              @RequestParam(required = false) String firstname,
