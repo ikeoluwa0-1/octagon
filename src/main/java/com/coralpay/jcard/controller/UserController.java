@@ -49,11 +49,10 @@ public class UserController {
                                              @RequestParam(required = false) String username,
                                              @RequestParam(required = false) String firstname,
                                              @RequestParam(required = false) String lastname,
-                                             @RequestParam(required = false) String role,
                                              @RequestParam(defaultValue = "0") Integer page,
                                              @RequestParam(defaultValue = "10") Integer pageSize) {
         Response response = new Response();
-        response = userService.paginatedUsers(institutionId, username, firstname, lastname, role, page, pageSize);
+        response = userService.paginatedUsers(institutionId, username, firstname, lastname, page, pageSize);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 

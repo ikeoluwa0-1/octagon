@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
@@ -16,6 +17,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     User findByUsername(String username);
     List<User> findByInstitutionIdIgnoreCase(String institutionId);
+
+
+    Optional<User> findUserByUsername(String username);
 
     @Query("SELECT u FROM User u WHERE u.lockedDate IS NOT NULL")
     List<User> findLockedUsers();
@@ -28,13 +32,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
             "WHERE ((:institutionId IS NULL) OR (:institutionId IS NOT NULL AND u.institutionId = :institutionId)) "+
             "AND ((:username IS NULL) OR (:username IS NOT NULL AND u.username = :username)) " +
             "AND ((:firstname IS NULL) OR (:firstname IS NOT NULL AND u.firstname = :firstname)) " +
-            "AND ((:lastname IS NULL) OR (:lastname IS NOT NULL AND u.lastname = :lastname)) " +
-            "AND ((:role IS NULL) OR (:role IS NOT NULL AND u.role = :role))")
+            "AND ((:lastname IS NULL) OR (:lastname IS NOT NULL AND u.lastname = :lastname)) ")
     Page<User> searchUser(@Param("institutionId") String institutionId,
                                          @Param("username") String username,
                                          @Param("firstname") String firstname,
                                          @Param("lastname") String lastname,
-                                         @Param("role") String role,
                                          Pageable pageable);
 
     User findByResetToken(String resetToken);
