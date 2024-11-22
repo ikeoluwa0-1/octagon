@@ -43,8 +43,8 @@ public class TransactionService {
             TransactionRecord transaction = modelMapper.map(transactionRequest, TransactionRecord.class);
             transactionRecordRepository.save(transaction);
 
-            // Extract the BIN (first 6 digits of the card number) from the card number
-            String bin = transactionRequest.getCardNo().substring(0, 6);
+            // Extract the BIN (first 8 digits of the card number) from the card number
+            String bin = transactionRequest.getCardNo().substring(0, 8);
 
             // Retrieve the Financial Institution details using the BIN
             FinancialInstitution financialInstitution = financialInstitutionService.getFinancialInstitutionByBin(bin);

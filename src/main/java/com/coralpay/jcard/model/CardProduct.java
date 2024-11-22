@@ -1,25 +1,36 @@
 package com.coralpay.jcard.model;
 
 import lombok.*;
-
-import javax.persistence.*;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
 @Data
 @ToString
-@Entity
-@Table
 public class CardProduct {
-        @Id
-        @GeneratedValue(strategy = GenerationType.IDENTITY)
-        private Long id;
+        private int id;
         private String name;
-        private LocalDateTime endDate;
-        private LocalDateTime startDate;
+        private String code;
+        private LocalDate startDate;
+        private LocalDate endDate;
         private boolean active;
+        private boolean atm;
+        private boolean pos;
+        private boolean moto;
+        private boolean ecommerce;
+        private boolean tips;
+        private boolean anonymous;
+        private int issuerId;
+        private String issuedAccountCode;
+        private String feeAccountCode;
+        private String lossesAccountCode;
         private String bin;
+        private int cardNumberLength;
+        private boolean smart;
+        private boolean randomCardNumber;
+        private String cardType;
+        private boolean renewable;
+        private int expAfterMonth;
         private int panLength;
 }

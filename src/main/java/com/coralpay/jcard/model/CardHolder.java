@@ -1,9 +1,8 @@
 package com.coralpay.jcard.model;
 
-
 import lombok.*;
 
-import javax.persistence.*;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Builder
@@ -11,16 +10,16 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @Data
 @ToString
-@Entity
-@Table
 public class CardHolder {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-        private Long realId;
+        private int id;
+        private String realId;
         private boolean active;
-        private LocalDateTime startDate;
-        private LocalDateTime endDate;
+        private LocalDate startDate;
+        private LocalDate endDate;
+        private String honorific;
+        private String gender;
+        private String firstName;
+        private String lastName;
         private String state;
-        private Long issuerId;
+        private int issuerId;
 }
