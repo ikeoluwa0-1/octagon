@@ -1,0 +1,22 @@
+package com.coralpay.jcard.dto.response;
+
+import com.coralpay.jcard.model.Card;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import lombok.*;
+
+import java.util.List;
+
+@Getter
+@Setter
+@ToString
+@NoArgsConstructor
+@JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
+public class GetCardsResponse {
+
+        private int total;
+        private int limit;
+        private int offset;
+        private List<Card> data;
+}

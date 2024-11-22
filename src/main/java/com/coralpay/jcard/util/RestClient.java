@@ -92,7 +92,7 @@ public class RestClient {
         return null;
     }
 
-    public String defaultGet(String requestUrl, Map<String, String> headers){
+    public String defaultGet(String requestUrl, Map<String, String> headers, Class<String> responseClass){
         try {
             URI uri = new URI(requestUrl);
             HttpHeaders httpHeaders = new HttpHeaders();
