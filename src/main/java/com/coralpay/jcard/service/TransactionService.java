@@ -43,8 +43,8 @@ public class TransactionService {
             TransactionRecord transaction = modelMapper.map(transactionRequest, TransactionRecord.class);
             transactionRecordRepository.save(transaction);
 
-            // Extract the BIN (first 6 digits of the card number) from the card number
-            String bin = transactionRequest.getCardNo().substring(0, 6);
+            // Extract the BIN (first 8 digits of the card number) from the card number
+            String bin = transactionRequest.getCardNo().substring(0, 8);
 
             // Retrieve the Financial Institution details using the BIN
             FinancialInstitution financialInstitution = financialInstitutionService.getFinancialInstitutionByBin(bin);
@@ -150,8 +150,8 @@ public class TransactionService {
         }
 
         if (request.getCardNo() == null || request.getCardNo().length() != 16) {
-            LoggerUtility.logInfo("processTransaction", "Card number must be 16 digits long" + request.getCardNo());
-            return TransactionResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Card number must be 16 digits long");
+            LoggerUtility.logInfo("processTransaction", "CreateCardRequest number must be 16 digits long" + request.getCardNo());
+            return TransactionResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "CreateCardRequest number must be 16 digits long");
         }
 
         if (request.getStan() == null || request.getStan().isEmpty()) {

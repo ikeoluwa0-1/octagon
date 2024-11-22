@@ -12,7 +12,7 @@ public class ResponseCode {
     public static final String DUPLICATE_OR_CONFLICT = "0094";
     public static final String UNAUTHORIZED = "0401";
 
-    // Card-related Error Codes
+    // CreateCardRequest-related Error Codes
     public static final String HONOR_WITH_IDENTIFICATION = "0001";
     public static final String CARD_EXPIRED = "1001";
     public static final String CARD_SUSPICIOUS = "1002";
@@ -63,8 +63,8 @@ public class ResponseCode {
             case APPROVED_PARTIAL: return "Approved for partial amount";
             case APPROVED_VIP: return "Approved (VIP)";
             case HONOR_WITH_IDENTIFICATION: return "Honor with identification";
-            case CARD_EXPIRED: return "Card Expired";
-            case CARD_SUSPICIOUS: return "Card Suspicious";
+            case CARD_EXPIRED: return "CreateCardRequest Expired";
+            case CARD_SUSPICIOUS: return "CreateCardRequest Suspicious";
             case CONTACT_ACQUIRER: return "Contact acquirer";
             case RESTRICTED_CARD: return "Restricted card";
             case CONTACT_ACQUIRER_SECURITY: return "Contact Acquirer Security";
@@ -86,8 +86,8 @@ public class ResponseCode {
             case MISSING_FIELDS: return "Missing fields";
             case EXTRA_FIELDS_EXIST: return "Extra fields exist";
             case INVALID_CARD_NUMBER_2: return "Invalid card number";
-            case CARD_NOT_ACTIVE: return "Card not active";
-            case CARD_NOT_CONFIGURED: return "Card not configured";
+            case CARD_NOT_ACTIVE: return "CreateCardRequest not active";
+            case CARD_NOT_CONFIGURED: return "CreateCardRequest not configured";
             case INVALID_AMOUNT: return "Invalid amount";
             case SYSTEM_ERROR_DATABASE: return "System Error, Database";
             case SYSTEM_ERROR_TRANSACTION: return "System Error, Transaction";

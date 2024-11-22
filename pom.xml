@@ -173,6 +173,13 @@
             <version>20240303</version>
         </dependency>
 
+        <!-- JPA API (for NoResultException and NonUniqueResultException) -->
+        <dependency>
+            <groupId>javax.persistence</groupId>
+            <artifactId>javax.persistence-api</artifactId>
+            <version>2.2</version> <!-- Use JPA 2.2 for Spring Boot 2.x -->
+        </dependency>
+
         <!-- Miscellaneous -->
         <dependency>
             <groupId>javax.annotation</groupId>
@@ -198,6 +205,18 @@
             <groupId>io.springfox</groupId>
             <artifactId>springfox-swagger-ui</artifactId>
             <version>${springfox.swagger.version}</version>
+        </dependency>
+        <!-- JPA API (for NoResultException and NonUniqueResultException) -->
+        <dependency>
+            <groupId>javax.persistence</groupId>
+            <artifactId>javax.persistence-api</artifactId>
+            <version>2.2</version>
+        </dependency>
+        <!-- Spring Data (for DataAccessException) -->
+        <dependency>
+            <groupId>org.springframework.data</groupId>
+            <artifactId>spring-data-jpa</artifactId>
+            <version>2.5.5</version>
         </dependency>
     </dependencies>
 
