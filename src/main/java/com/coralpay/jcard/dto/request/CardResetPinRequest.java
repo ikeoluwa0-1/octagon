@@ -13,4 +13,5 @@ import lombok.*;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class CardResetPinRequest {
     private String pin;
+    private String token;
 }

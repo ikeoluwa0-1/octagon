@@ -2,6 +2,7 @@ package com.coralpay.jcard.controller;
 
 import com.coralpay.jcard.dto.request.*;
 import com.coralpay.jcard.dto.response.CreateCardResponse;
+import com.coralpay.jcard.dto.response.GetCardsResponse;
 import com.coralpay.jcard.dto.response.Response;
 import com.coralpay.jcard.service.CardManagementService;
 import io.swagger.annotations.Api;
@@ -13,25 +14,23 @@ import org.springframework.web.bind.annotation.*;
 
 @RequiredArgsConstructor
 @RestController
-@RequestMapping("/api/card")
+@RequestMapping("/api")
 @Api(tags = "Card Management")
 public class CardManagementController {
 
     private final CardManagementService cardManagementService;
 
-    @PutMapping(value = "/{token}/activate")
+    @PutMapping(value = "/activatecard")
     @ApiOperation("Activate Card")
-    public ResponseEntity<Response> activateCard(@PathVariable String token) {
-        Response response = cardManagementService.activateCard(token);
+    public ResponseEntity<Response> activateCard(@RequestBody ActivateCardRequest activateCardRequest) {
+        Response response = cardManagementService.activateCard(activateCardRequest.getToken());
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @PutMapping(value = "/{token}/resetpin")
+    @PutMapping(value = "/resetcardpin")
     @ApiOperation("Card PIN Reset")
-    public ResponseEntity<Response> resetPin(
-            @PathVariable String token,
-            @RequestBody CardResetPinRequest request) {
-        Response response = cardManagementService.resetPin(request, token);
+    public ResponseEntity<Response> resetPin(@RequestBody CardResetPinRequest request) {
+        Response response = cardManagementService.resetPin(request);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
@@ -42,19 +41,28 @@ public class CardManagementController {
         return new ResponseEntity<>(createCardResponse, HttpStatus.CREATED);
     }
 
-    @PutMapping(value = "/{token}/renewcard/")
+    @PutMapping(value = "/renewcard")
     @ApiOperation("Card Renewal")
-    public ResponseEntity<Response> renewCard(
-            @PathVariable String token,
-            @RequestBody CardRenewRequest cardRenewRequest) {
-        Response response = cardManagementService.renewCard(cardRenewRequest, token);
+    public ResponseEntity<Response> renewCard(@RequestBody CardRenewRequest cardRenewRequest) {
+        Response response = cardManagementService.renewCard(cardRenewRequest);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @GetMapping("/{token}/cardbalance")
+    @PutMapping(value = "/cardbalance")
     @ApiOperation("Get Card Balance")
-    public ResponseEntity<Response> cardBalance(@PathVariable String token) {
-        Response response = cardManagementService.cardBalance(token);
+    public ResponseEntity<Response> getCardBalance(@RequestBody CardBalanceRequest cardBalanceRequest) {
+        Response response = cardManagementService.cardBalance(cardBalanceRequest);
         return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @GetMapping(value = "/cardslist")
+    @ApiOperation("Get All Cards")
+    public ResponseEntity<GetCardsResponse> listCards() {
+    GetCardsResponse getCardsResponse = cardManagementService.getAllCards();
+        if (getCardsResponse != null && getCardsResponse.getData() != null) {
+            return new ResponseEntity<>(getCardsResponse, HttpStatus.OK);
+        } else {
+            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+        }
     }
 }
