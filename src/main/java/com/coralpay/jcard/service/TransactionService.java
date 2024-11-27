@@ -8,9 +8,11 @@ import com.coralpay.jcard.model.FinancialInstitution;
 import com.coralpay.jcard.model.TransactionRecord;
 import com.coralpay.jcard.repository.TransactionRecordRepository;
 import com.coralpay.jcard.util.LoggerUtility;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
@@ -86,16 +88,24 @@ public class TransactionService {
         }
     }
 
-
-    // Sends the transaction to the bank via the provided webhook URL
     private TransactionResponse sendTransactionToBank(String webhookUrl, TransactionRequest request) {
         try {
             if (useMockResponse) {
                 return sendTransactionToBankMock(request);
             }
 
-            // Send POST request to the bank and capture the response
-            TransactionResponse transactionResponse = restTemplate.postForObject(webhookUrl, request, TransactionResponse.class);
+            // Log the request being sent
+            LoggerUtility.logInfo("sendTransactionToBank", "Sending transaction to bank. URL: " + webhookUrl + ", Request: " + request);
+
+            // Capture the raw response as a String
+            ResponseEntity<String> rawResponse = restTemplate.postForEntity(webhookUrl, request, String.class);
+
+            // Log the raw response body
+            LoggerUtility.logInfo("sendTransactionToBank", "Raw response from bank: " + rawResponse.getBody());
+
+            // Convert the raw response to the expected TransactionResponse object
+            ObjectMapper objectMapper = new ObjectMapper();
+            TransactionResponse transactionResponse = objectMapper.readValue(rawResponse.getBody(), TransactionResponse.class);
 
             if (transactionResponse == null) {
                 LoggerUtility.logError("sendTransactionToBank", "Received null response from bank at webhook URL: " + webhookUrl);
@@ -105,10 +115,11 @@ public class TransactionService {
             return transactionResponse;
 
         } catch (Exception e) {
-            LoggerUtility.logError("sendTransactionToBank", "Error sending transaction to bank at webhook URL: "+ webhookUrl + e.getMessage() + e);
-            return TransactionResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR,"Error sending transaction to bank: " + e.getMessage());
+            LoggerUtility.logError("sendTransactionToBank", "Error sending transaction to bank at webhook URL: " + webhookUrl + ". Error: " + e.getMessage());
+            return TransactionResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "Error sending transaction to bank: " + e.getMessage());
         }
     }
+
 
     private TransactionResponse sendTransactionToBankMock(TransactionRequest request) {
         TransactionResponse response = new TransactionResponse();

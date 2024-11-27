@@ -13,5 +13,4 @@ import lombok.*;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class CardRenewRequest {
     private String renewReason;
-    private String token;
 }

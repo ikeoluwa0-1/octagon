@@ -3,7 +3,6 @@ package com.coralpay.jcard.dto.request;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.*;
-
 @Data
 @Getter
 @Setter
@@ -11,6 +10,6 @@ import lombok.*;
 @NoArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonIgnoreProperties(ignoreUnknown = true)
-public class ActivateCardRequest {
-    private String token;
+public class UpdateStatusRequest {
+    private String cardState;
 }

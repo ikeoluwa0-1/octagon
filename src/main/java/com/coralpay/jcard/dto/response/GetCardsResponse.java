@@ -14,9 +14,17 @@ import java.util.List;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class GetCardsResponse {
-
+        private String responseCode;
+        private String responseMessage;
         private int total;
         private int limit;
         private int offset;
         private List<Card> data;
+
+        public static GetCardsResponse fromCodeAndDescription(String code, String description) {
+                GetCardsResponse getCardsResponse = new GetCardsResponse();
+                getCardsResponse.setResponseCode(code);
+                getCardsResponse.setResponseMessage(description);
+                return getCardsResponse;
+        }
 }

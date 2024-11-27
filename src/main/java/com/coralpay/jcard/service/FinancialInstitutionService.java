@@ -64,8 +64,6 @@ public class FinancialInstitutionService {
             institution.setWebhookUrl(request.getWebhookUrl());
             institution.setCreatedDate(LocalDateTime.now());
 
-            institution.setAuthKey(Utility.generateClientSecret(50));
-
             financialInstitutionRepository.save(institution);
             LoggerUtility.logInfo("createFinancialInstitution", "Financial Institution created - " + institution);
 

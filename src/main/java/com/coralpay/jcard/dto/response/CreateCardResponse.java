@@ -33,6 +33,7 @@ public class CreateCardResponse {
     private String embossingName;
     private String pan;
     private boolean pinEnabled;
+    private String errors;
 
     public static CreateCardResponse fromCodeAndDescription(String code, String description) {
         CreateCardResponse response = new CreateCardResponse();

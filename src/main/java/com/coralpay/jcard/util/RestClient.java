@@ -1,16 +1,14 @@
 package com.coralpay.jcard.util;
 
 
+import com.coralpay.jcard.dto.response.CreateCardResponse;
 import com.coralpay.jcard.dto.response.MailResponse;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.gson.Gson;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.*;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
@@ -181,36 +179,43 @@ public class RestClient {
     }
 
     public <T> T defaultPost(String requestUrl, Object requestJson, Map<String, String> headers, Class<T> responseType) {
+        ResponseEntity<T> result = null;
+        CreateCardResponse response = new CreateCardResponse();
         try {
             URI uri = new URI(requestUrl);
             HttpHeaders httpHeaders = new HttpHeaders();
             headers.forEach(httpHeaders::set);
-            HttpEntity<String> requestEntity = new HttpEntity<>(convertToJsonString(requestJson), httpHeaders);
+            httpHeaders.setContentType(MediaType.APPLICATION_JSON);
+            HttpEntity<Object> requestEntity = new HttpEntity<>(requestJson, httpHeaders);
+            LoggerUtility.logInfo("Request JSON Payload", "payload: " + requestJson);
+            LoggerUtility.logInfo("Http Headers", "headers: " + httpHeaders);
             disableSslVerification();
-            ResponseEntity<T> result = restTemplate.exchange(uri, HttpMethod.POST, requestEntity, responseType);
-            LoggerUtility.logInfo("defaultPost", "POST to " + requestUrl + " returned: " + result.getBody());
+            result = restTemplate.exchange(uri, HttpMethod.POST, requestEntity, responseType);
+            LoggerUtility.logInfo("defaultPost", "request to " + requestUrl + " returned: " + result.getBody());
             return result.getBody();
         } catch (Exception e) {
             LoggerUtility.logError("defaultPost", "An API error occurred: " + e.getMessage());
-            throw new RuntimeException("Failed to perform POST request", e);
+            return result.getBody();
         }
     }
 
     public <T> T defaultPut(String requestUrl, Object requestJson, Map<String, String> headers, Class<T> responseType) {
+        ResponseEntity<T> result = null;
         try {
             URI uri = new URI(requestUrl);
             HttpHeaders httpHeaders = new HttpHeaders();
             headers.forEach(httpHeaders::set);
-            HttpEntity<String> requestEntity = new HttpEntity<>(convertToJsonString(requestJson), httpHeaders);
+            httpHeaders.setContentType(MediaType.APPLICATION_JSON);
+            HttpEntity<Object> requestEntity = new HttpEntity<>(requestJson, httpHeaders);
+            LoggerUtility.logInfo("Request JSON Payload", "payload: " + requestJson);
+            LoggerUtility.logInfo("Http Headers", "headers: " + httpHeaders);
             disableSslVerification();
-            ResponseEntity<T> result = restTemplate.exchange(uri, HttpMethod.PUT, requestEntity, responseType);
-            LoggerUtility.logInfo("defaultPut", "PUT to " + requestUrl + " returned: " + result.getBody());
+            result = restTemplate.exchange(uri, HttpMethod.PUT, requestEntity, responseType);
+            LoggerUtility.logInfo("defaultPut", "request to " + requestUrl + " returned: " + result.getBody());
             return result.getBody();
         } catch (Exception e) {
             LoggerUtility.logError("defaultPut", "An API error occurred: " + e.getMessage());
-            throw new RuntimeException("Failed to perform PUT request", e);
+            return result.getBody();
         }
     }
-
-
 }

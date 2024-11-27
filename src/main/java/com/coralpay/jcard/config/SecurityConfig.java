@@ -61,7 +61,14 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
                         "/swagger-resources/configuration/security",
                         "/swagger-ui.html",
                         "/api/authenticate/login",
-                        "/transaction"
+                        "/transaction",
+                        "/api/user/create",
+                        "/api/authenticate/login",
+                        "/api/user/passwordactivation",
+                        "/api/user/forgetpassword",
+                        "/api/user/resendotp",
+                        "/api/user/changepassword",
+                        "/api/user/resetPassword"
                 ).permitAll()
                 .anyRequest().authenticated();
 
