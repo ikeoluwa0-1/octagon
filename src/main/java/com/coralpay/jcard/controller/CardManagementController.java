@@ -1,7 +1,13 @@
 package com.coralpay.jcard.controller;
 
-import com.coralpay.jcard.dto.request.*;
-import com.coralpay.jcard.dto.response.*;
+import com.coralpay.jcard.dto.request.CardRenewRequest;
+import com.coralpay.jcard.dto.request.CardResetPinRequest;
+import com.coralpay.jcard.dto.request.CreateCardRequest;
+import com.coralpay.jcard.dto.request.UpdateStatusRequest;
+import com.coralpay.jcard.dto.response.CardBalanceResponse;
+import com.coralpay.jcard.dto.response.CardUpdateResponse;
+import com.coralpay.jcard.dto.response.CreateCardResponse;
+import com.coralpay.jcard.dto.response.GetCardsResponse;
 import com.coralpay.jcard.service.CardManagementService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -46,8 +52,9 @@ public class CardManagementController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @GetMapping(value = "/cardbalance/{token}")
-    @ApiOperation("Get Card Balance")
+    // out of scope
+    //@GetMapping(value = "/cardbalance/{token}")
+    //@ApiOperation("Get Card Balance")
     public ResponseEntity<CardBalanceResponse> getCardBalance(@PathVariable String token) {
         CardBalanceResponse response = cardManagementService.cardBalance(token);
         return new ResponseEntity<>(response, HttpStatus.OK);

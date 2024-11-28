@@ -17,6 +17,7 @@ public class CardUpdateResponse {
     private String responseCode;
     private String responseMessage;
     private String errors;
+    private String error;
 
     public static CardUpdateResponse fromCodeAndDescription(String code, String description) {
         CardUpdateResponse cardUpdateResponse = new CardUpdateResponse();

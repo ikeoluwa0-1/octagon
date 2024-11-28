@@ -1,6 +1,7 @@
 package com.coralpay.jcard.util;
 
 
+import com.coralpay.jcard.dto.response.CardUpdateResponse;
 import com.coralpay.jcard.dto.response.CreateCardResponse;
 import com.coralpay.jcard.dto.response.MailResponse;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -199,6 +200,42 @@ public class RestClient {
         }
     }
 
+    public CreateCardResponse createCardApi(String requestUrl, Object requestJson, Map<String, String> headers) {
+        ResponseEntity<CreateCardResponse> result;
+        CreateCardResponse response = new CreateCardResponse();
+        try {
+            URI uri = new URI(requestUrl);
+            HttpHeaders httpHeaders = new HttpHeaders();
+            headers.forEach(httpHeaders::set);
+            httpHeaders.setContentType(MediaType.APPLICATION_JSON);
+            HttpEntity<Object> requestEntity = new HttpEntity<>(requestJson, httpHeaders);
+            LoggerUtility.logInfo("Request JSON Payload", "payload: " + requestJson);
+            LoggerUtility.logInfo("Http Headers", "headers: " + httpHeaders);
+            disableSslVerification();
+            result = restTemplate.exchange(uri, HttpMethod.POST, requestEntity, CreateCardResponse.class);
+            LoggerUtility.logInfo("createCardApi", "request to " + requestUrl + " returned: " + result.getBody());
+            if (result.getStatusCode().equals(HttpStatus.CREATED)) {
+                response = result.getBody();
+                response.setResponseCode("201");
+                response.setResponseMessage("Created");
+                LoggerUtility.logInfo("createCardApi", "Final CreateCardResponse ---- " + response);
+                return response;
+            }else{
+                response.setError(Objects.requireNonNull(result.getBody()).getError());
+                response.setResponseCode(result.getStatusCode().toString());
+                LoggerUtility.logInfo("createCardApi", "Final CreateCardResponse 2 ---- " + response);
+                return response;
+            }
+
+        } catch (Exception e) {
+            LoggerUtility.logError("createCardApi", "An API error occurred: " + e.getMessage());
+            LoggerUtility.logError("createCardApi", "Trace ====>: " + e);
+            response.setResponseMessage(e.getMessage());
+            response.setResponseCode("400");
+            return response;
+        }
+    }
+
     public <T> T defaultPut(String requestUrl, Object requestJson, Map<String, String> headers, Class<T> responseType) {
         ResponseEntity<T> result = null;
         try {
@@ -216,6 +253,43 @@ public class RestClient {
         } catch (Exception e) {
             LoggerUtility.logError("defaultPut", "An API error occurred: " + e.getMessage());
             return result.getBody();
+        }
+    }
+
+    public CardUpdateResponse updateCardApi(String requestUrl, Object requestJson, Map<String, String> headers) {
+        ResponseEntity<CardUpdateResponse> result;
+        CardUpdateResponse response = new CardUpdateResponse();
+        try {
+            URI uri = new URI(requestUrl);
+            HttpHeaders httpHeaders = new HttpHeaders();
+            headers.forEach(httpHeaders::set);
+            httpHeaders.setContentType(MediaType.APPLICATION_JSON);
+            HttpEntity<Object> requestEntity = new HttpEntity<>(requestJson, httpHeaders);
+            LoggerUtility.logInfo("Request JSON Payload", "payload: " + requestJson);
+            LoggerUtility.logInfo("Http Headers", "headers: " + httpHeaders);
+            disableSslVerification();
+            result = restTemplate.exchange(uri, HttpMethod.PUT, requestEntity, CardUpdateResponse.class);
+            LoggerUtility.logInfo("updateCardApi", "request to " + requestUrl + " returned: " + result.getBody());
+            if (result.getStatusCode().equals(HttpStatus.OK)) {
+                // response = result.getBody();
+                response.setResponseCode("200");
+                response.setResponseMessage("Success");
+                LoggerUtility.logInfo("updateCardApi", "Final CardUpdateResponse ---- " + response);
+                return response;
+            }else{
+                response.setError(Objects.requireNonNull(result.getBody()).getError());
+                response.setErrors(Objects.requireNonNull(result.getBody()).getErrors());
+                response.setResponseCode(result.getStatusCode().toString());
+                LoggerUtility.logInfo("updateCardApi", "Final CardUpdateResponse 2 ---- " + response);
+                return response;
+            }
+
+        } catch (Exception e) {
+            LoggerUtility.logError("updateCardApi", "An API error occurred: " + e.getMessage());
+            LoggerUtility.logError("updateCardApi", "Trace ====>: " + e);
+            response.setResponseMessage(e.getMessage());
+            response.setResponseCode("400");
+            return response;
         }
     }
 }

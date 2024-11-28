@@ -1,8 +1,14 @@
 package com.coralpay.jcard.service;
 
 import com.coralpay.jcard.constants.ResponseCode;
-import com.coralpay.jcard.dto.request.*;
-import com.coralpay.jcard.dto.response.*;
+import com.coralpay.jcard.dto.request.CardRenewRequest;
+import com.coralpay.jcard.dto.request.CardResetPinRequest;
+import com.coralpay.jcard.dto.request.CreateCardRequest;
+import com.coralpay.jcard.dto.request.UpdateStatusRequest;
+import com.coralpay.jcard.dto.response.CardBalanceResponse;
+import com.coralpay.jcard.dto.response.CardUpdateResponse;
+import com.coralpay.jcard.dto.response.CreateCardResponse;
+import com.coralpay.jcard.dto.response.GetCardsResponse;
 import com.coralpay.jcard.util.LoggerUtility;
 import com.coralpay.jcard.util.RestClient;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -15,7 +21,6 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.logging.Logger;
 
 @Service
 @RequiredArgsConstructor
@@ -77,18 +82,10 @@ public class CardManagementService {
             LoggerUtility.logInfo("CardManagementService","Request URL: {}" + cardApiUrl);
 
 
-            CreateCardResponse response = restClient.defaultPost(cardApiUrl, request, headers, CreateCardResponse.class);
+            CreateCardResponse response = restClient.createCardApi(cardApiUrl, request, headers);
             LoggerUtility.logInfo("CardManagementService", "Response body: {}" + response);
 
-            if (response == null) {
-                response.setResponseCode(ResponseCode.SUCCESSFUL);
-                response.setResponseMessage("Created Successfully");
-                LoggerUtility.logInfo("CardManagementService", "Card creation response: " + response);
-                return response;
-            } else {
-                LoggerUtility.logInfo("CardManagementService", "Failed card creation response: " + response);
-                return CreateCardResponse.fromCodeAndDescription(ResponseCode.FAILED, "Failed to create card: Unexpected response");
-            }
+            return response;
 
         } catch (Exception e) {
             LoggerUtility.logError("CardManagementService", "Error encountered while creating card: " + e);
@@ -106,14 +103,10 @@ public class CardManagementService {
             LoggerUtility.logInfo("CardManagementService", "Sending request to activate card: " + url);
             LoggerUtility.logInfo("CardManagementService", "Activating card with token: " + token);
 
-            CardUpdateResponse response = restClient.defaultPut(url, null, new HashMap<>(), CardUpdateResponse.class);
+            CardUpdateResponse response = restClient.updateCardApi(url, null, new HashMap<>());
             LoggerUtility.logInfo("CardManagementService", "Response body: {}" + response);
 
-            if (response != null && ResponseCode.SUCCESSFUL.equals(response.getResponseCode())) {
-                return response;
-            } else {
-                return CardUpdateResponse.fromCodeAndDescription(ResponseCode.FAILED, "Failed to activate card: Unexpected response");
-            }
+            return response;
 
         } catch (Exception e) {
             LoggerUtility.logError("CardManagementService", "Error encountered while activating card: " + e.getMessage());
@@ -141,18 +134,11 @@ public class CardManagementService {
             String url = String.format(renewCardUrl, token);
             LoggerUtility.logInfo("CardManagementService", "Sending request to renew card: " + url);
 
-            CardUpdateResponse response = restClient.defaultPut(url, requestBody.toString(), new HashMap<>(), CardUpdateResponse.class);
+            CardUpdateResponse response = restClient.updateCardApi(url, requestBody.toString(), new HashMap<>());
 
             LoggerUtility.logInfo("CardManagementService", "Request URL: " + url);
 
-            if (response != null && ResponseCode.SUCCESSFUL.equals(response.getResponseCode())) {
-                LoggerUtility.logInfo("CardManagementService", "Card renewed successfully: " + response);
-                LoggerUtility.logInfo("CardManagementService", "Response body: {}" + response);
-                return response;
-            } else {
-                LoggerUtility.logInfo("CardManagementService", "Failed to renew card: " + response);
-                return CardUpdateResponse.fromCodeAndDescription(ResponseCode.FAILED, "Failed to renew card: Unexpected response");
-            }
+            return response;
 
         } catch (Exception e) {
             LoggerUtility.logError("CardManagementService", "Error encountered while renewing card: " + e.getMessage());
@@ -177,22 +163,15 @@ public class CardManagementService {
             LoggerUtility.logInfo("CardManagementService", "Resetting card pin: " + token + " and pin: " + request.getPin());
 
             JSONObject requestBody = new JSONObject();
-            requestBody.put("newPin", request.getPin());
+            requestBody.put("pin", request.getPin());
 
             String url = String.format(resetPinUrl, token);
             LoggerUtility.logInfo("CardManagementService", "Resetting PIN for card token: "  + url);
 
-            CardUpdateResponse response = restClient.defaultPut(url, requestBody.toString(), new HashMap<>(), CardUpdateResponse.class);
+            CardUpdateResponse response = restClient.updateCardApi(url, requestBody.toString(), new HashMap<>());
             LoggerUtility.logInfo("CardManagementService", "Response body: {}" + response);
 
-
-            if (response != null && ResponseCode.SUCCESSFUL.equals(response.getResponseCode())) {
-                LoggerUtility.logInfo("CardManagementService", "PIN reset successfully: " + response);
-                return response;
-            } else {
-                LoggerUtility.logInfo("CardManagementService", "Failed to reset PIN: " + response);
-                return CardUpdateResponse.fromCodeAndDescription(ResponseCode.FAILED, "Failed to reset card PIN: Unexpected response");
-            }
+            return response;
 
         } catch (Exception e) {
             LoggerUtility.logError("CardManagementService", "Error encountered while resetting card PIN: " + e.getMessage());
@@ -300,20 +279,12 @@ public class CardManagementService {
             Map<String, String> headers = new HashMap<>();
 
             // Make the HTTP PUT request
-            CardUpdateResponse apiResponse = restClient.defaultPut(url, requestBody.toString(), headers, CardUpdateResponse.class);
+            CardUpdateResponse apiResponse = restClient.updateCardApi(url, requestBody.toString(), headers);
             LoggerUtility.logInfo("CardManagementService", "Response body: " + apiResponse);
 
-            // Check response and return appropriate value
-            if (apiResponse != null && ResponseCode.SUCCESSFUL.equals(apiResponse.getResponseCode())) {
-                LoggerUtility.logInfo("CardManagementService", "Card State Updated Successfully: " + apiResponse);
-                return apiResponse;
-            } else {
-                LoggerUtility.logInfo("CardManagementService", "Failed to update card state: " + apiResponse);
-                return CardUpdateResponse.fromCodeAndDescription(
-                        ResponseCode.FAILED,
-                        "Failed to update card state: Unexpected response"
-                );
-            }
+            return apiResponse;
+
+
         } catch (Exception e) {
             LoggerUtility.logError("CardManagementService", "Error encountered while updating card state: " + e.getMessage());
             return CardUpdateResponse.fromCodeAndDescription(

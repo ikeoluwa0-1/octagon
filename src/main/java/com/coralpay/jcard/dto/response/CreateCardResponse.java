@@ -8,6 +8,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
+
 import java.time.LocalDate;
 
 @Getter
@@ -34,6 +35,7 @@ public class CreateCardResponse {
     private String pan;
     private boolean pinEnabled;
     private String errors;
+    private String error;
 
     public static CreateCardResponse fromCodeAndDescription(String code, String description) {
         CreateCardResponse response = new CreateCardResponse();
