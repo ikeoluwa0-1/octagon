@@ -4,6 +4,7 @@ import com.coralpay.jcard.config.CustomUserDetailsService;
 import com.coralpay.jcard.constants.ResponseCode;
 import com.coralpay.jcard.dto.request.LoginRequest;
 import com.coralpay.jcard.dto.response.LoginResponse;
+import com.coralpay.jcard.dto.response.TokenResponse;
 import com.coralpay.jcard.model.User;
 import com.coralpay.jcard.util.LoggerUtility;
 import io.jsonwebtoken.Claims;
@@ -21,6 +22,8 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
 import java.security.Key;
+import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
@@ -169,5 +172,54 @@ public class AuthService {
 
     public Date extractExpiration(String token) {
         return extractClaim(token, Claims::getExpiration);
+    }
+
+    public TokenResponse accessToken(LoginRequest loginRequest) {
+        if (loginRequest.getUsername() == null || loginRequest.getUsername().isEmpty()) {
+            return TokenResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Username is required");
+        }
+        if (loginRequest.getPassword() == null || loginRequest.getPassword().isEmpty()) {
+            return TokenResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "password is required");
+        }
+
+        TokenResponse tokenResponse = new TokenResponse();
+        LoggerUtility.logInfo("loginUser", ":::::::::: login Request %s::::::::::::: " + loginRequest.getUsername());
+        User user = userService.loginUser(loginRequest);
+        if (user != null) {
+            if (user.getLoginStatus()) {
+                // FIRST TIME LOGIN
+
+                if (!user.getIsActive()) {
+                    return TokenResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "User Account Deactivated, please contact Administrator");
+                }
+
+            } else {
+                return TokenResponse.fromCodeAndDescription(ResponseCode.UNAUTHORIZED, "Invalid User details.");
+            }
+        } else {
+            // NO NEED TO update login failed count and failed login date SINCE IT DOES NOT EXIST
+            return TokenResponse.fromCodeAndDescription(ResponseCode.UNAUTHORIZED, "User details do not exist");
+        }
+
+
+        Authentication authentication = authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(user.getUsername(), loginRequest.getPassword())
+        );
+
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+
+        final UserDetails userDetails = userDetailsService.loadUserByUsername(loginRequest.getUsername());
+        String token = generateToken(userDetails);
+
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime expiryDate = now.plus(Duration.ofMillis(expiresDuration));
+
+        userService.updateLogin(user.getUsername());
+
+        tokenResponse.setAccessToken("Bearer "+token);
+        tokenResponse.setExpiresDate(expiryDate);
+        tokenResponse.setResponseCode(ResponseCode.SUCCESSFUL);
+        tokenResponse.setResponseMessage("Successful");
+        return tokenResponse;
     }
 }

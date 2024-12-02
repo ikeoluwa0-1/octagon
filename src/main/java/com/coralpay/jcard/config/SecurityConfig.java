@@ -65,6 +65,7 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
                         "/transaction",
                         "/api/user/create",
                         "/api/authenticate/login",
+                        "/api/authenticate/token",
                         "/api/user/passwordactivation",
                         "/api/user/forgetpassword",
                         "/api/user/resendotp",

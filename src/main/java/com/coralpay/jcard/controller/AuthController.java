@@ -2,6 +2,7 @@ package com.coralpay.jcard.controller;
 
 import com.coralpay.jcard.dto.request.LoginRequest;
 import com.coralpay.jcard.dto.response.LoginResponse;
+import com.coralpay.jcard.dto.response.TokenResponse;
 import com.coralpay.jcard.service.AuthService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -26,6 +27,13 @@ public class AuthController {
     public ResponseEntity<?> loginUser(@RequestBody LoginRequest loginRequest) {
         LoginResponse loginResponse = authService.loginUser(loginRequest);
         return new ResponseEntity<>(loginResponse, HttpStatus.OK);
+    }
+
+    @PostMapping(value = "/token")
+    @ApiOperation("Get Access Token for Integration Users")
+    public ResponseEntity<?> accessToken(@RequestBody LoginRequest loginRequest) {
+        TokenResponse tokenResponse = authService.accessToken(loginRequest);
+        return new ResponseEntity<>(tokenResponse, HttpStatus.OK);
     }
 
 }
