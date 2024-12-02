@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 @RestController
 @RequestMapping("/api/financialinstitution")
-@Api(tags = "Institution Management")
+@Api(tags = "Financial Institution")
 public class FinancialInstitutionController {
 
     private final FinancialInstitutionService financialInstitutionService;

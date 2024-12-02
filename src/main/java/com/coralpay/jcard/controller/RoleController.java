@@ -1,0 +1,58 @@
+package com.coralpay.jcard.controller;
+
+
+import com.coralpay.jcard.dto.request.RoleRequest;
+import com.coralpay.jcard.dto.response.RoleResponse;
+import com.coralpay.jcard.service.RoleService;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+
+@RequiredArgsConstructor
+@RestController
+@RequestMapping("/api/role")
+@Api(tags = "Role")
+public class RoleController {
+
+    private final RoleService roleService;
+
+
+    @PostMapping("/create")
+    @ApiOperation("Create Role")
+    public ResponseEntity<RoleResponse> createRole(@RequestBody RoleRequest roleRequest) {
+        RoleResponse roleResponse = roleService.createRole(roleRequest);
+        return new ResponseEntity<>(roleResponse, HttpStatus.CREATED);
+    }
+
+    @GetMapping("/{id}")
+    @ApiOperation("Get Role by ID")
+    public ResponseEntity<RoleResponse> getRole(@PathVariable Long id) {
+        RoleResponse roleResponse = roleService.getRole(id);
+        return new ResponseEntity<>(roleResponse, HttpStatus.OK);
+    }
+
+    @GetMapping("/list")
+    @ApiOperation("List All Roles")
+    public ResponseEntity<RoleResponse> listRoles() {
+        RoleResponse roleResponse = roleService.getAllRoles();
+        return new ResponseEntity<>(roleResponse, HttpStatus.OK);
+    }
+
+    @PutMapping("/update")
+    @ApiOperation("Update Role")
+    public ResponseEntity<RoleResponse> updateRole(@Validated @RequestBody RoleRequest roleRequest) {
+        RoleResponse roleResponse = roleService.updateRole(roleRequest);
+        return new ResponseEntity<>(roleResponse, HttpStatus.OK);
+    }
+
+    @DeleteMapping("/delete/{id}")
+    @ApiOperation("Delete Role")
+    public ResponseEntity<RoleResponse> deleteRole(@PathVariable Long id) {
+        RoleResponse response = roleService.deleteRole(id);
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+}

@@ -5,7 +5,10 @@ import com.coralpay.jcard.constants.ResponseCode;
 import com.coralpay.jcard.dto.request.*;
 import com.coralpay.jcard.dto.response.Response;
 import com.coralpay.jcard.dto.response.UserResponse;
+import com.coralpay.jcard.model.Permission;
+import com.coralpay.jcard.model.Role;
 import com.coralpay.jcard.model.User;
+import com.coralpay.jcard.repository.RoleRepository;
 import com.coralpay.jcard.repository.UserRepository;
 import com.coralpay.jcard.util.LoggerUtility;
 import com.coralpay.jcard.util.PasswordEncryptor;
@@ -23,7 +26,10 @@ import javax.persistence.NoResultException;
 import javax.persistence.NonUniqueResultException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 
 @Service
@@ -31,7 +37,7 @@ import java.util.List;
 public class UserService {
 
     private final UserRepository userRepository;
-    //private final UserRoleRepository userRoleRepository;
+    private final RoleRepository roleRepository;
     private final ModelMapper mapper;
     private final MailService mailService;
 
@@ -39,8 +45,8 @@ public class UserService {
     public UserResponse createUser(UserRequest userRequest) {
 
         UserResponse userResponse = new UserResponse();
-        //UserRole userRole = new UserRole();
-        try{
+        try {
+            // Validate mandatory fields
             if (userRequest.getUsername() == null || userRequest.getUsername().isEmpty()) {
                 return UserResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "username is required");
             }
@@ -56,17 +62,17 @@ public class UserService {
             if (userRequest.getPassword() == null || userRequest.getPassword().isEmpty()) {
                 return UserResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "password is required");
             }
-
-            User userExists = userRepository.findByUsername(userRequest.getUsername());
-            if (userExists != null) {
-                return UserResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "User already exist");
+            if (userRequest.getRoles() == null || userRequest.getRoles().isEmpty()) {
+                return UserResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "At least one role is required");
             }
 
-            //UserRole userRoleExists = userRoleRepository.findByUserId(userRequest.getUsername());
-//            if (userRoleExists != null) {
-//                return UserResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "User already exist");
-//            }
+            // Check if user already exists
+            User userExists = userRepository.findByUsername(userRequest.getUsername());
+            if (userExists != null) {
+                return UserResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "User already exists");
+            }
 
+            // Create user
             User user = new User();
             user.setUsername(userRequest.getUsername());
             user.setInstitutionId(userRequest.getInstitutionId());
@@ -74,14 +80,23 @@ public class UserService {
             user.setLastname(userRequest.getLastname());
             user.setPassword(PasswordEncryptor.encryptPassword(userRequest.getPassword()));
             user.setIsActive(true);
-            //user.setRole(userRequest.getRole());
             user.setCreatedDate(LocalDateTime.now());
-//            userRole.setUserId(user.getUsername());
-//            userRole.setRoleName(Roles.valueOf(userRequest.getRole().toUpperCase()).name());
-//            userRoleRepository.save(userRole);
-            user = userRepository.save(user);
-            LoggerUtility.logInfo("createUser", "User created - " + user);
 
+            // Assign roles and permissions
+            Set<Role> roles = new HashSet<>();
+            for (String roleName : userRequest.getRoles()) {
+                Role role = roleRepository.findByName(roleName.toUpperCase());
+                if (role == null) {
+                    return UserResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Role not found: " + roleName);
+                }
+                roles.add(role);
+            }
+            user.setRoles(roles);
+
+            user = userRepository.save(user);
+            LoggerUtility.logInfo("createUser", "User created with roles: " + roles);
+
+            // Send email notification
             String htmlTemplate = "<html>" +
                     "<body>" +
                     "<p>Dear " + user.getFirstname() + " " + user.getLastname() + ",</p>" +
@@ -105,6 +120,7 @@ public class UserService {
                 LoggerUtility.logInfo("createUser", "Email sending failed: " + mailResponse.getDescription());
             }
 
+            // Build and return response
             userResponse.setResponseCode(ResponseCode.SUCCESSFUL);
             userResponse.setResponseMessage("User Created Successfully");
             userResponse.setId(user.getId());
@@ -114,7 +130,6 @@ public class UserService {
             userResponse.setFirstname(user.getFirstname());
             userResponse.setIsActive(user.getIsActive());
             userResponse.setCreatedDate(user.getCreatedDate());
-            //userResponse.setRole(user.getRole());
         } catch (Exception e) {
             LoggerUtility.logInfo("createUser", "Error encountered while trying to create user: " + e.getMessage());
             e.printStackTrace();
@@ -166,7 +181,6 @@ public class UserService {
             userResponse.setFirstname(userDetails.getFirstname());
             userResponse.setLastname(userDetails.getLastname());
             userResponse.setCreatedDate(userDetails.getCreatedDate());
-           // userResponse.setRole(userDetails.getRole());
             userResponse.setResponseCode(ResponseCode.SUCCESSFUL);
             userResponse.setResponseMessage(userDetails.getUsername().toUpperCase() + " STATUS HAS BEEN UPDATED");
         } catch (Exception e) {
@@ -190,6 +204,8 @@ public class UserService {
             if (user == null) {
                 return UserResponse.fromCodeAndDescription(ResponseCode.FAILED, "Invalid username: " + username);
             }
+
+            // Populate basic user details
             userResponse.setUsername(user.getUsername());
             userResponse.setInstitutionId(user.getInstitutionId());
             userResponse.setId(user.getId());
@@ -197,15 +213,33 @@ public class UserService {
             userResponse.setLastname(user.getLastname());
             userResponse.setIsActive(user.getIsActive());
             userResponse.setCreatedDate(user.getCreatedDate());
-            //userResponse.setRole(user.getRole());
+
+            // Retrieve roles and permissions
+            Set<Role> roles = user.getRoles();
+            if (roles != null && !roles.isEmpty()) {
+                // Extract role names
+                List<String> roleNames = roles.stream()
+                        .map(Role::getName)
+                        .collect(Collectors.toList());
+                userResponse.setRoles(roleNames);
+
+                // Extract permission names
+                List<String> permissions = roles.stream()
+                        .flatMap(role -> role.getPermissions().stream())
+                        .map(Permission::getName)
+                        .distinct()
+                        .collect(Collectors.toList());
+                userResponse.setPermissions(permissions);
+            }
+
             userResponse.setResponseCode(ResponseCode.SUCCESSFUL);
             userResponse.setResponseMessage("Successful");
         } catch (Exception e) {
             LoggerUtility.logInfo("getUser", "Error encountered while trying to get user: " + e.getMessage());
             e.printStackTrace();
             userResponse = UserResponse.fromCodeAndDescription(ResponseCode.FAILED, "Unable to get User");
-
         }
+
         LoggerUtility.logInfo("getUser", "User " + userResponse);
         return userResponse;
     }
@@ -232,7 +266,12 @@ public class UserService {
                 response.setLastname(user.getLastname());
                 response.setIsActive(user.getIsActive());
                 response.setCreatedDate(user.getCreatedDate());
-              //  response.setRole(user.getRole());
+                if (user.getRoles() != null) {
+                    List<String> roleNames = user.getRoles().stream()
+                            .map(Role::getName)
+                            .collect(Collectors.toList());
+                    userResponse.setRoles(roleNames);
+                }
                 userResponses.add(response);
             }
 
@@ -266,7 +305,12 @@ public class UserService {
                 response.setLastname(user.getLastname());
                 response.setIsActive(user.getIsActive());
                 response.setCreatedDate(user.getCreatedDate());
-             //   response.setRole(user.getRole());
+                if (user.getRoles() != null) {
+                    List<String> roleNames = user.getRoles().stream()
+                            .map(Role::getName)
+                            .collect(Collectors.toList());
+                    userResponse.setRoles(roleNames);
+                }
                 userResponses.add(response);
             }
 
@@ -291,25 +335,40 @@ public class UserService {
         }
         UserResponse userResponse = new UserResponse();
         try {
+            // Fetch user details
             User userDetails = userRepository.findByUsername(request.getUsername());
             if (userDetails == null) {
                 return UserResponse.fromCodeAndDescription(ResponseCode.FAILED, "Invalid username: " + request.getUsername());
             }
 
-            //UserRole userRole = userRoleRepository.findByUserId(request.getUsername());
-//            if (userRole == null) {
-//                return UserResponse.fromCodeAndDescription(ResponseCode.FAILED, "Invalid username: " + request.getUsername());
-//            }
-
-//            if (request.getRole() != null || !request.getRole().isEmpty()) {
-//                userRole.setRoleName(Roles.valueOf(request.getRole().toUpperCase()).name());
-//                userRoleRepository.save(userRole);
-//            }
-            mapper.map(request, userDetails);
+            // Update user details
+            if (request.getFirstname() != null && !request.getFirstname().isEmpty()) {
+                userDetails.setFirstname(request.getFirstname());
+            }
+            if (request.getLastname() != null && !request.getLastname().isEmpty()) {
+                userDetails.setLastname(request.getLastname());
+            }
             userDetails.setUpdatedDate(LocalDateTime.now());
+
+            // Update roles if provided
+            if (request.getRoles() != null && !request.getRoles().isEmpty()) {
+                Set<Role> roles = new HashSet<>();
+                for (String roleName : request.getRoles()) {
+                    Role role = roleRepository.findByName(roleName);
+                    if (role == null) {
+                        return UserResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Invalid role: " + roleName);
+                    }
+                    roles.add(role);
+                }
+                userDetails.setRoles(roles);
+            }
+
+            // Save updated user
             userRepository.save(userDetails);
 
             LoggerUtility.logInfo("updateUser", "The updated user is: " + userDetails);
+
+            // Prepare response
             userResponse.setUsername(userDetails.getUsername());
             userResponse.setInstitutionId(userDetails.getInstitutionId());
             userResponse.setId(userDetails.getId());
@@ -317,15 +376,25 @@ public class UserService {
             userResponse.setFirstname(userDetails.getFirstname());
             userResponse.setIsActive(userDetails.getIsActive());
             userResponse.setCreatedDate(userDetails.getCreatedDate());
-           // userResponse.setRole(userDetails.getRole());
+
+            // Set roles in response
+            if (userDetails.getRoles() != null) {
+                List<String> roleNames = userDetails.getRoles().stream()
+                        .map(Role::getName)
+                        .collect(Collectors.toList());
+                userResponse.setRoles(roleNames);
+            }
+
             userResponse.setResponseCode(ResponseCode.SUCCESSFUL);
-            userResponse.setResponseMessage("Successful");
+            userResponse.setResponseMessage("User updated successfully");
         } catch (Exception e) {
             LoggerUtility.logInfo("updateUser", "Error encountered while trying to update user: " + e.getMessage());
             e.printStackTrace();
             userResponse = UserResponse.fromCodeAndDescription(ResponseCode.FAILED, "Unable to update user");
         }
-        LoggerUtility.logInfo("updateUser", "User Updated " + userResponse);
+
+
+        LoggerUtility.logInfo("updateUser", "User Updated: " + userResponse);
         return userResponse;
     }
 

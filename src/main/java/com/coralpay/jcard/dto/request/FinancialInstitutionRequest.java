@@ -19,6 +19,9 @@ public class FinancialInstitutionRequest {
     private String name; // Name of the institution
     private String institutionCode; // Code of the institution
     private String country;
-    private String contactDetails;
+    private String contactName;
+    private String contactEmail;
+    private String contactPhoneNumber;
+    private String contactAddress;
     private String webhookUrl;
 }

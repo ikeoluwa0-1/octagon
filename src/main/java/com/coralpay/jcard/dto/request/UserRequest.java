@@ -7,6 +7,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 
+import java.util.List;
+
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -20,5 +22,5 @@ public class UserRequest {
     private String firstname;
     private String lastname;
     private String password;
-    private String role;
+    private List<String> roles;
 }

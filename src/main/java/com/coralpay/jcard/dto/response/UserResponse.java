@@ -26,7 +26,8 @@ public class UserResponse {
     private String lastname;
     private Boolean isActive;
     private LocalDateTime createdDate;
-    private String role;
+    private List<String> roles;
+    private List<String> permissions;
     private List<UserResponse> users;
 
     public static UserResponse fromCodeAndDescription(String code, String description) {

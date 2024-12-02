@@ -15,4 +15,13 @@ public class Permission {
 
     @Column(unique = true, nullable = false)
     private String name;
+
+    public Permission() {
+    }
+
+    public Permission(String name) {
+        this.name = name;
+    }
+
+
 }

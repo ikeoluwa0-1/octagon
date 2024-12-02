@@ -1,6 +1,7 @@
 package com.coralpay.jcard.model;
 
 import lombok.*;
+
 import java.time.LocalDate;
 
 @Builder

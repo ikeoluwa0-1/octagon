@@ -3,6 +3,7 @@ package com.coralpay.jcard.model;
 import lombok.Data;
 
 import javax.persistence.*;
+import java.util.HashSet;
 import java.util.Set;
 
     @Data
@@ -23,5 +24,5 @@ import java.util.Set;
                 joinColumns = @JoinColumn(name = "role_id"),
                 inverseJoinColumns = @JoinColumn(name = "permission_id")
         )
-        private Set<Permission> permissions;
+        private Set<Permission> permissions = new HashSet<>();
     }

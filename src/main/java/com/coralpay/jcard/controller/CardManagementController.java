@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 @RestController
 @RequestMapping("/api")
-@Api(tags = "Card Management")
+@Api(tags = "Card")
 public class CardManagementController {
 
     private final CardManagementService cardManagementService;

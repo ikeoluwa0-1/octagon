@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 @RestController
 @RequestMapping("/api/user")
-@Api(tags = "User Management")
+@Api(tags = "User")
 public class UserController {
 
 
@@ -56,7 +56,7 @@ public class UserController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @PutMapping(value = "/updateuser")
+    @PutMapping(value = "/update")
     @ApiOperation("Update User")
     public ResponseEntity<UserResponse> updateUser(@Validated @RequestBody UserRequest userRequest) {
         UserResponse user = userService.updateUser(userRequest);
