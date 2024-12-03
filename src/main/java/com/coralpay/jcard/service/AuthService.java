@@ -118,16 +118,13 @@ public class AuthService {
         return loginResponse;
     }
 
-
-    public String generateToken(UserDetails userDetails) {
+    private String generateToken(UserDetails userDetails) {
         Map<String, Object> claims = new HashMap<>();
-        return createToken(claims, userDetails.getUsername());
-    }
-
-    private String createToken(Map<String, Object> claims, String subject) {
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + expiresDuration);
+        String subject = userDetails.getUsername();
         claims.put("username", subject);
+        claims.put("roles", userDetails.getAuthorities());
         return Jwts.builder()
                 .setClaims(claims)
                 .setSubject(subject)

@@ -9,6 +9,7 @@ import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -29,6 +30,7 @@ public class UserController {
         return new ResponseEntity<>(userResponse, HttpStatus.CREATED);
     }
 
+    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'ADMIN', 'CUSTOMER_SUPPORT', 'INSTITUTION_ADMIN', 'CORALPAY_USER')")
     @PutMapping(value = "/togglestatus")
     @ApiOperation("Toggle User Status")
     public ResponseEntity<UserResponse> toggleUserStatus(@Validated @RequestBody UserStatus userStatus) {
@@ -36,6 +38,7 @@ public class UserController {
         return new ResponseEntity<>(user, HttpStatus.OK);
     }
 
+    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'ADMIN', 'CUSTOMER_SUPPORT', 'INSTITUTION_ADMIN', 'ORDINARY', 'CORALPAY_USER')")
     @GetMapping
     @ApiOperation("Get User by username")
     public ResponseEntity<UserResponse> getUser(@RequestParam String username) {
@@ -43,6 +46,7 @@ public class UserController {
         return new ResponseEntity<>(user, HttpStatus.OK);
     }
 
+    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'ADMIN', 'CUSTOMER_SUPPORT', 'INSTITUTION_ADMIN', 'CORALPAY_USER')")
     @GetMapping(value = "/list")
     @ApiOperation("Fetch Users for institution")
     public ResponseEntity<?> listUsers(@RequestParam(required = true) String institutionId,
@@ -56,6 +60,7 @@ public class UserController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'ADMIN', 'CUSTOMER_SUPPORT', 'INSTITUTION_ADMIN', 'ORDINARY', 'CORALPAY_USER')")
     @PutMapping(value = "/update")
     @ApiOperation("Update User")
     public ResponseEntity<UserResponse> updateUser(@Validated @RequestBody UserRequest userRequest) {
@@ -63,6 +68,7 @@ public class UserController {
         return new ResponseEntity<>(user, HttpStatus.OK);
     }
 
+    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'ADMIN', 'INSTITUTION_ADMIN', 'CORALPAY_USER')")
     @PutMapping("/unlock")
     public ResponseEntity<UserResponse> unlockUser(@Validated @RequestBody UserDto request){
         UserResponse user = userService.unlockUser(request.getUsername());
@@ -76,6 +82,7 @@ public class UserController {
         return new ResponseEntity<>(user, HttpStatus.OK);
     }
 
+    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'ADMIN', 'CUSTOMER_SUPPORT', 'INSTITUTION_ADMIN', 'ORDINARY', 'CORALPAY_USER')")
     @PutMapping("/changepassword")
     @ApiOperation("Change  User password")
     public ResponseEntity<UserResponse> changePassword(@Validated @RequestBody ChangePasswordDto request){

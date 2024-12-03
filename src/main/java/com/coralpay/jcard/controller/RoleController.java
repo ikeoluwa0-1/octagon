@@ -9,6 +9,7 @@ import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,6 +22,7 @@ public class RoleController {
     private final RoleService roleService;
 
 
+    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'ADMIN', 'CORALPAY_USER')")
     @PostMapping("/create")
     @ApiOperation("Create Role")
     public ResponseEntity<RoleResponse> createRole(@RequestBody RoleRequest roleRequest) {
@@ -28,6 +30,7 @@ public class RoleController {
         return new ResponseEntity<>(roleResponse, HttpStatus.CREATED);
     }
 
+    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'ADMIN', 'CUSTOMER_SUPPORT', 'INSTITUTION_ADMIN', 'CORALPAY_USER')")
     @GetMapping("/{id}")
     @ApiOperation("Get Role by ID")
     public ResponseEntity<RoleResponse> getRole(@PathVariable Long id) {
@@ -35,6 +38,7 @@ public class RoleController {
         return new ResponseEntity<>(roleResponse, HttpStatus.OK);
     }
 
+    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'ADMIN', 'CUSTOMER_SUPPORT', 'INSTITUTION_ADMIN', 'CORALPAY_USER')")
     @GetMapping("/list")
     @ApiOperation("List All Roles")
     public ResponseEntity<RoleResponse> listRoles() {
@@ -42,6 +46,7 @@ public class RoleController {
         return new ResponseEntity<>(roleResponse, HttpStatus.OK);
     }
 
+    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'ADMIN', 'CORALPAY_USER')")
     @PutMapping("/update")
     @ApiOperation("Update Role")
     public ResponseEntity<RoleResponse> updateRole(@Validated @RequestBody RoleRequest roleRequest) {
@@ -49,6 +54,7 @@ public class RoleController {
         return new ResponseEntity<>(roleResponse, HttpStatus.OK);
     }
 
+    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'ADMIN', 'CORALPAY_USER')")
     @DeleteMapping("/delete/{id}")
     @ApiOperation("Delete Role")
     public ResponseEntity<RoleResponse> deleteRole(@PathVariable Long id) {

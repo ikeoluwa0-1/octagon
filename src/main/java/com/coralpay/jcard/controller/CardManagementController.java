@@ -14,6 +14,7 @@ import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RequiredArgsConstructor
@@ -24,6 +25,7 @@ public class CardManagementController {
 
     private final CardManagementService cardManagementService;
 
+    @PreAuthorize("hasAnyAuthority('INSTITUTION_ADMIN', 'ORDINARY', 'SUPER_ADMIN')")
     @PutMapping(value = "/activatecard/{token}")
     @ApiOperation("Activate Card")
     public ResponseEntity<CardUpdateResponse> activateCard(@PathVariable String token) {
@@ -31,6 +33,7 @@ public class CardManagementController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    @PreAuthorize("hasAnyAuthority('INSTITUTION_ADMIN', 'ORDINARY', 'SUPER_ADMIN')")
     @PutMapping(value = "/resetcardpin/{token}")
     @ApiOperation("Card PIN Reset")
     public ResponseEntity<CardUpdateResponse> resetPin(@PathVariable String token, @RequestBody CardResetPinRequest request) {
@@ -45,6 +48,7 @@ public class CardManagementController {
         return new ResponseEntity<>(createCardResponse, HttpStatus.CREATED);
     }
 
+    @PreAuthorize("hasAnyAuthority('INSTITUTION_ADMIN', 'ORDINARY', 'SUPER_ADMIN')")
     @PutMapping(value = "/renewcard/{token}")
     @ApiOperation("Card Renewal")
     public ResponseEntity<CardUpdateResponse> renewCard(@PathVariable String token, @RequestBody CardRenewRequest cardRenewRequest) {
@@ -60,6 +64,7 @@ public class CardManagementController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    @PreAuthorize("hasAnyAuthority('INSTITUTION_ADMIN', 'ORDINARY', 'SUPER_ADMIN')")
     @GetMapping(value = "/cardslist")
     @ApiOperation("Get All Cards")
     public ResponseEntity<GetCardsResponse> listCards() {
@@ -71,6 +76,7 @@ public class CardManagementController {
         }
     }
 
+    @PreAuthorize("hasAnyAuthority('INSTITUTION_ADMIN', 'ORDINARY', 'SUPER_ADMIN')")
     @PutMapping(value = "/updatestate/{token}")
     @ApiOperation("Update Card State")
     public ResponseEntity<CardUpdateResponse> updateState(@PathVariable String token, @RequestBody UpdateStatusRequest request) {
