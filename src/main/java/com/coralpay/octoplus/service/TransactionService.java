@@ -160,9 +160,9 @@ public class TransactionService {
             return TransactionResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Transaction Currency cannot be empty ");
         }
 
-        if (request.getCardNo() == null || request.getCardNo().length() != 16) {
-            LoggerUtility.logInfo("processTransaction", "CreateCardRequest number must be 16 digits long" + request.getCardNo());
-            return TransactionResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "CreateCardRequest number must be 16 digits long");
+        if (request.getCardNo() == null || request.getCardNo().length() < 16 || request.getCardNo().length() > 19) {
+            LoggerUtility.logInfo("processTransaction", "Card number must be between 16 and 19 digits long: " + request.getCardNo());
+            return TransactionResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Card number must be between 16 and 19 digits long");
         }
 
         if (request.getStan() == null || request.getStan().isEmpty()) {
