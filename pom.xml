@@ -9,10 +9,10 @@
         <relativePath/>
     </parent>
     <groupId>com.coralpay</groupId>
-    <artifactId>jcard</artifactId>
+    <artifactId>octoplus-issuing</artifactId>
     <version>1.0-SNAPSHOT</version>
-    <name>jcard</name>
-    <description>jcard</description>
+    <name>octoplus-issuing</name>
+    <description>octoplus-issuing</description>
     <packaging>war</packaging>
     <properties>
         <maven.compiler.source>17</maven.compiler.source>
