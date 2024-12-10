@@ -48,22 +48,22 @@ public class UserService {
         try {
             // Validate mandatory fields
             if (userRequest.getUsername() == null || userRequest.getUsername().isEmpty()) {
-                return UserResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "username is required");
+                return UserResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "username is required");
             }
             if (userRequest.getInstitutionId() == null || userRequest.getInstitutionId().isEmpty()) {
-                return UserResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "institutionId is required");
+                return UserResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "institutionId is required");
             }
             if (userRequest.getFirstname() == null || userRequest.getFirstname().isEmpty()) {
-                return UserResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "firstname is required");
+                return UserResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "firstname is required");
             }
             if (userRequest.getLastname() == null || userRequest.getLastname().isEmpty()) {
-                return UserResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "lastname is required");
+                return UserResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "lastname is required");
             }
             if (userRequest.getPassword() == null || userRequest.getPassword().isEmpty()) {
-                return UserResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "password is required");
+                return UserResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "password is required");
             }
             if (userRequest.getRoles() == null || userRequest.getRoles().isEmpty()) {
-                return UserResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "At least one role is required");
+                return UserResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "At least one role is required");
             }
 
             // Check if user already exists
@@ -87,7 +87,7 @@ public class UserService {
             for (String roleName : userRequest.getRoles()) {
                 Role role = roleRepository.findByName(roleName.toUpperCase());
                 if (role == null) {
-                    return UserResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Role not found: " + roleName);
+                    return UserResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Role not found: " + roleName);
                 }
                 roles.add(role);
             }
@@ -142,10 +142,10 @@ public class UserService {
 
     public UserResponse toggleUserStatus(UserStatus userStatus) {
         if (userStatus.getUsername() == null || userStatus.getUsername().isEmpty()) {
-            return UserResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "username is required");
+            return UserResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "username is required");
         }
         if (userStatus.getIsActive() == null) {
-            return UserResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "isActive is required");
+            return UserResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "isActive is required");
         }
 
         UserResponse userResponse = new UserResponse();
@@ -195,7 +195,7 @@ public class UserService {
 
     public UserResponse getUser(String username) {
         if (username == null || username.isEmpty()) {
-            return UserResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "username is required");
+            return UserResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "username is required");
         }
         UserResponse userResponse = new UserResponse();
 
@@ -246,7 +246,7 @@ public class UserService {
 
     public UserResponse getUsersForInstitution(String institutionId) {
         if (institutionId == null || institutionId.isEmpty()) {
-            return UserResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "institutionId is required");
+            return UserResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "institutionId is required");
         }
         LoggerUtility.logInfo("getUsersForInstitution", "Fetching user list...");
         UserResponse userResponse = new UserResponse();
@@ -331,7 +331,7 @@ public class UserService {
     public UserResponse updateUser(UserRequest request) {
 
         if (request.getUsername() == null || request.getUsername().isEmpty()) {
-            return UserResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "username is required");
+            return UserResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "username is required");
         }
         UserResponse userResponse = new UserResponse();
         try {
@@ -356,7 +356,7 @@ public class UserService {
                 for (String roleName : request.getRoles()) {
                     Role role = roleRepository.findByName(roleName);
                     if (role == null) {
-                        return UserResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Invalid role: " + roleName);
+                        return UserResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Invalid role: " + roleName);
                     }
                     roles.add(role);
                 }
@@ -443,7 +443,7 @@ public class UserService {
 
     public UserResponse unlockUser(String username) {
         if (username == null || username.isEmpty()) {
-            return UserResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "username is required");
+            return UserResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "username is required");
         }
         UserResponse userResponse = new UserResponse();
         try {
@@ -478,16 +478,16 @@ public class UserService {
     public UserResponse updateUserPassword(PasswordActivationRequest request) {
 
         if (request.getUsername() == null || request.getUsername().isEmpty()) {
-            return UserResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "username is required");
+            return UserResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "username is required");
         }
         if (request.getPassword() == null || request.getPassword().isEmpty()) {
-            return UserResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "password is required");
+            return UserResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "password is required");
         }
         if (request.getConfirmPassword() == null || request.getConfirmPassword().isEmpty()) {
-            return UserResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "confirm password is required");
+            return UserResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "confirm password is required");
         }
         if (!request.getPassword().equals(request.getConfirmPassword())) {
-            return UserResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "password and confirm password do not match");
+            return UserResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "password and confirm password do not match");
         }
 
         UserResponse userResponse = new UserResponse();
@@ -533,19 +533,19 @@ public class UserService {
 
     public UserResponse changePassword(ChangePasswordDto changePasswordDto) {
         if (changePasswordDto.getUsername() == null || changePasswordDto.getUsername().isEmpty()) {
-            return UserResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "username is required");
+            return UserResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "username is required");
         }
         if (changePasswordDto.getPassword() == null || changePasswordDto.getPassword().isEmpty()) {
-            return UserResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "new password is required");
+            return UserResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "new password is required");
         }
         if (changePasswordDto.getPreviousPassword() == null || changePasswordDto.getPreviousPassword().isEmpty()) {
-            return UserResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "previous password is required");
+            return UserResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "previous password is required");
         }
         if (changePasswordDto.getConfirmPassword() == null || changePasswordDto.getConfirmPassword().isEmpty()) {
-            return UserResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "confirm password is required");
+            return UserResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "confirm password is required");
         }
         if (!changePasswordDto.getPassword().equals(changePasswordDto.getConfirmPassword())) {
-            return UserResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "password and confirm password do not match");
+            return UserResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "password and confirm password do not match");
         }
 
         UserResponse userResponse = new UserResponse();
@@ -586,7 +586,7 @@ public class UserService {
 
     public UserResponse fetchUsers(String institutionId, String username) {
         if (institutionId == null || institutionId.isEmpty()) {
-            return UserResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "institutionId is required");
+            return UserResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "institutionId is required");
         }
         LoggerUtility.logInfo("getUsersForInstitution", "Fetching user list...");
         UserResponse userResponse = new UserResponse();
@@ -633,7 +633,7 @@ public class UserService {
 
         if (institutionId == null || institutionId.isEmpty()) {
             LoggerUtility.logInfo("paginatedUsers", "Bad Request. Missing key field: institutionId");
-            return new Response(ResponseCode.BAD_REQUEST, "institutionId is required");
+            return new Response(ResponseCode.MISSING_FIELDS, "institutionId is required");
         }
 
         Response response = new Response();
@@ -673,7 +673,7 @@ public class UserService {
     public Response forgetPassword (UserDto request) {
 
         if (request.getUsername() == null || request.getUsername().isEmpty()) {
-            return new Response(ResponseCode.BAD_REQUEST, "username is required");
+            return new Response(ResponseCode.MISSING_FIELDS, "username is required");
         }
 
         try {
@@ -713,7 +713,7 @@ public class UserService {
     public Response resendOTP(UserDto request) {
 
         if (request.getUsername() == null || request.getUsername().isEmpty()) {
-            return new Response(ResponseCode.BAD_REQUEST, "username is required");
+            return new Response(ResponseCode.MISSING_FIELDS, "username is required");
         }
 
         try {
@@ -754,16 +754,16 @@ public class UserService {
     public UserResponse resetPassword (UserOTPDto request) {
 
         if (request.getResetToken() == null || request.getResetToken().isEmpty()) {
-            return UserResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Reset Token is required");
+            return UserResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Reset Token is required");
         }
         if (request.getPassword() == null || request.getPassword().isEmpty()) {
-            return UserResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "new password is required");
+            return UserResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "new password is required");
         }
         if (request.getConfirmPassword() == null || request.getConfirmPassword().isEmpty()) {
-            return UserResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "confirm password is required");
+            return UserResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "confirm password is required");
         }
         if (!request.getPassword().equals(request.getConfirmPassword())) {
-            return UserResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "password and confirm password do not match");
+            return UserResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "password and confirm password do not match");
         }
         UserResponse userResponse = new UserResponse();
         try {

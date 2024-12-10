@@ -28,7 +28,7 @@ public class PermissionController {
     @ApiOperation("Create Permission")
     public ResponseEntity<PermissionResponse> createPermission(@RequestBody PermissionRequest request) {
         PermissionResponse response = permissionService.createPermission(request);
-        return new ResponseEntity<>(response, HttpStatus.CREATED);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'ADMIN', 'CUSTOMER_SUPPORT', 'CORALPAY_USER')")

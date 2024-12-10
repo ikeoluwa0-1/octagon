@@ -52,25 +52,25 @@ public class CardManagementService {
 
     public CreateCardResponse createCard(CreateCardRequest request) {
         if (request.getBin() == null || request.getBin().isEmpty()) {
-            return CreateCardResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Bin is required");
+            return CreateCardResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Bin is required");
         }
         if (!request.getBin().matches("^[0-9]{8}$")) {
-            return CreateCardResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Bin must be an 8-digit number");
+            return CreateCardResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Bin must be an 8-digit number");
         }
         if (request.getCardHolder() == null || request.getCardHolder().isEmpty()) {
-            return CreateCardResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Card holder is required");
+            return CreateCardResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Card holder is required");
         }
         if (request.getCardProduct() == null || request.getCardProduct().isEmpty()) {
-            return CreateCardResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Card Product is required");
+            return CreateCardResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Card Product is required");
         }
         if (!request.getServiceCode().matches("^[0-9]{3}$")) {
-            return CreateCardResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Service Code must be a 3-digit number");
+            return CreateCardResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Service Code must be a 3-digit number");
         }
         if (request.getExpiration() == null || request.getExpiration().isEmpty()) {
-            return CreateCardResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Expiration date is required");
+            return CreateCardResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Expiration date is required");
         }
         if (!request.getExpiration().matches("^([0-9]{4}(0[0-9]|1[0-2]))$")) {
-            return CreateCardResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Expiration date must be in the format MMYY");
+            return CreateCardResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Expiration date must be in the format MMYY");
         }
 
         try {
@@ -95,7 +95,7 @@ public class CardManagementService {
 
     public CardUpdateResponse activateCard(String token) {
         if (token == null || token.isEmpty()) {
-            return CardUpdateResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Card Token is required");
+            return CardUpdateResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Card Token is required");
         }
 
         try {
@@ -117,11 +117,11 @@ public class CardManagementService {
 
     public CardUpdateResponse renewCard(String token, CardRenewRequest request) {
         if (request.getRenewReason() == null || request.getRenewReason().isEmpty()) {
-            return CardUpdateResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Renew reason is required");
+            return CardUpdateResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Renew reason is required");
         }
 
         if (token == null || token.isEmpty()) {
-            return CardUpdateResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Card Token is required");
+            return CardUpdateResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Card Token is required");
         }
 
         try {
@@ -150,11 +150,11 @@ public class CardManagementService {
 
     public CardUpdateResponse resetPin(String token, CardResetPinRequest request) {
         if (request.getPin() == null || request.getPin().isEmpty()) {
-            return CardUpdateResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "New PIN is required");
+            return CardUpdateResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "New PIN is required");
         }
 
         if (token == null || token.isEmpty()) {
-            return CardUpdateResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Card Token is required");
+            return CardUpdateResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Card Token is required");
         }
 
         try {
@@ -182,7 +182,7 @@ public class CardManagementService {
 
     public CardBalanceResponse cardBalance(String token) {
         if (token == null || token.isEmpty()) {
-            return CardBalanceResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Card Token is required");
+            return CardBalanceResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Card Token is required");
         }
 
         try {
@@ -247,7 +247,7 @@ public class CardManagementService {
 
     public CardUpdateResponse updateState(String token, UpdateStatusRequest request) {
         if (token == null || token.isEmpty()) {
-            return CardUpdateResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Card Token is required");
+            return CardUpdateResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Card Token is required");
         }
 
         LoggerUtility.logInfo("CardManagementService", "Request body: {}" + request);

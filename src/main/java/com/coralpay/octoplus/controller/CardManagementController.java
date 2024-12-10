@@ -45,7 +45,7 @@ public class CardManagementController {
     @ApiOperation("Create Card")
     public ResponseEntity<CreateCardResponse> createCard(@RequestBody CreateCardRequest cardRequest) {
         CreateCardResponse createCardResponse = cardManagementService.createCard(cardRequest);
-        return new ResponseEntity<>(createCardResponse, HttpStatus.CREATED);
+        return new ResponseEntity<>(createCardResponse, HttpStatus.OK);
     }
 
     @PreAuthorize("hasAnyAuthority('INSTITUTION_ADMIN', 'ORDINARY', 'SUPER_ADMIN')")

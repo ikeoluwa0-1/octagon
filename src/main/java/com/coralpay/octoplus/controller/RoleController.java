@@ -27,7 +27,7 @@ public class RoleController {
     @ApiOperation("Create Role")
     public ResponseEntity<RoleResponse> createRole(@RequestBody RoleRequest roleRequest) {
         RoleResponse roleResponse = roleService.createRole(roleRequest);
-        return new ResponseEntity<>(roleResponse, HttpStatus.CREATED);
+        return new ResponseEntity<>(roleResponse, HttpStatus.OK);
     }
 
     @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'ADMIN', 'CUSTOMER_SUPPORT', 'INSTITUTION_ADMIN', 'CORALPAY_USER')")

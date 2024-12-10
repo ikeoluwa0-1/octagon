@@ -21,7 +21,7 @@ public class PermissionService {
     // Create a new permission
     public PermissionResponse createPermission(PermissionRequest request) {
         if (permissionRepository.findByName(request.getName()).isPresent()) {
-            return PermissionResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Permission already exists");
+            return PermissionResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Permission already exists");
         }
 
         Permission permission = new Permission();
@@ -80,7 +80,7 @@ public class PermissionService {
             if (request.getName() != null && !request.getName().isEmpty()) {
                 permission.setName(request.getName());
             } else {
-                return PermissionResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Name is required");
+                return PermissionResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Name is required");
             }
 
             permission = permissionRepository.save(permission);

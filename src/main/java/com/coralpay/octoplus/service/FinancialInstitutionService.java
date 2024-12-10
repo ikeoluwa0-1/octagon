@@ -35,16 +35,16 @@ public class FinancialInstitutionService {
         
         try {
             if (request.getBin() == null || request.getBin().isEmpty()) {
-                return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "bin is required");
+                return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "bin is required");
             }
             if (request.getName() == null || request.getName().isEmpty()) {
-                return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Institution name is required");
+                return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Institution name is required");
             }
             if (request.getWebhookUrl() == null || request.getWebhookUrl().isEmpty()) {
-                return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "webhookUrl is required");
+                return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "webhookUrl is required");
             }
             if (request.getInstitutionCode() == null || request.getInstitutionCode().isEmpty()) {
-                return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Institution code is required");
+                return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Institution code is required");
             }
 
 
@@ -103,7 +103,7 @@ public class FinancialInstitutionService {
     public FinancialInstitutionResponse updateInstitution(FinancialInstitutionRequest request) {
 
         if (request.getInstitutionId() == null) {
-            return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "InstitutionId is required");
+            return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "InstitutionId is required");
         }
         FinancialInstitutionResponse financialInstitutionResponse = new FinancialInstitutionResponse();
         try {
@@ -130,7 +130,7 @@ public class FinancialInstitutionService {
 
     public FinancialInstitutionResponse findInstitution(Long institutionId) {
         if (institutionId == null) {
-            return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "institutionId is required");
+            return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "institutionId is required");
         }
         FinancialInstitutionResponse financialInstitutionResponse = new FinancialInstitutionResponse();
 
@@ -180,10 +180,10 @@ public class FinancialInstitutionService {
 
     public FinancialInstitutionResponse toggleInstitutionStatus(ToggleStatusRequest toggleStatusRequest) {
         if (toggleStatusRequest.getId() == null) {
-            return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "id is required");
+            return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "id is required");
         }
         if (toggleStatusRequest.getIsActive() == null) {
-            return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "isActive is required");
+            return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "isActive is required");
         }
 
         FinancialInstitutionResponse response = new FinancialInstitutionResponse();

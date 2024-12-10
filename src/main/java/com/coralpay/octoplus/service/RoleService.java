@@ -24,7 +24,7 @@ public class RoleService {
 
     public RoleResponse createRole(RoleRequest request) {
         if (request.getName() == null || request.getName().isEmpty()) {
-            return RoleResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Role name is required");
+            return RoleResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Role name is required");
         }
 
         if (roleRepository.findByName(request.getName()) != null) {

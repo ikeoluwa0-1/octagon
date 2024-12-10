@@ -29,7 +29,7 @@ public class FinancialInstitutionController {
     @ApiOperation("Create Institution")
     public ResponseEntity<FinancialInstitutionResponse> createInstitution(@RequestBody FinancialInstitutionRequest request) {
         FinancialInstitutionResponse response = financialInstitutionService.createInstitution(request);
-        return new ResponseEntity<>(response, HttpStatus.CREATED);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'ADMIN', 'CORALPAY_USER')")
