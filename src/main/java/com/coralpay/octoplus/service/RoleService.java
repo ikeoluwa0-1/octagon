@@ -1,16 +1,24 @@
 package com.coralpay.octoplus.service;
 
+import com.coralpay.octoplus.config.CustomUserDetailsService;
 import com.coralpay.octoplus.constants.ResponseCode;
 import com.coralpay.octoplus.dto.request.RoleRequest;
 import com.coralpay.octoplus.dto.response.RoleResponse;
+import com.coralpay.octoplus.enums.ApprovalRequestType;
+import com.coralpay.octoplus.enums.ApprovalStatus;
+import com.coralpay.octoplus.model.ApprovalRequest;
 import com.coralpay.octoplus.model.Permission;
 import com.coralpay.octoplus.model.Role;
+import com.coralpay.octoplus.model.User;
+import com.coralpay.octoplus.repository.ApprovalRequestRepository;
 import com.coralpay.octoplus.repository.PermissionRepository;
 import com.coralpay.octoplus.repository.RoleRepository;
 import com.coralpay.octoplus.util.LoggerUtility;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
 
@@ -20,11 +28,41 @@ public class RoleService {
 
     private final RoleRepository roleRepository;
     private final PermissionRepository permissionRepository;
+    private final CustomUserDetailsService customUserDetailsService;
+    private final ApprovalRequestRepository approvalRequestRepository;
 
+    public RoleResponse initiateCreateRole(RoleRequest request) {
+        User user = customUserDetailsService.getLoggedInUsername();
+        String initiator = user.getUsername();
+
+        if (request.getName() == null || request.getName().isEmpty()) {
+            return RoleResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Role name is required");
+        }
+
+        if (roleRepository.findByName(request.getName()) != null) {
+            return RoleResponse.fromCodeAndDescription(ResponseCode.DUPLICATE_OR_CONFLICT, "Role already exists");
+        }
+
+        try {
+            ApprovalRequest approvalRequest = new ApprovalRequest();
+            approvalRequest.setRequestType(ApprovalRequestType.CREATE_ROLE);
+            approvalRequest.setRequestPayload(new ObjectMapper().writeValueAsString(request));
+            approvalRequest.setInitiator(initiator);
+            approvalRequest.setStatus(ApprovalStatus.PENDING);
+            approvalRequest.setCreatedDate(LocalDateTime.now());
+            approvalRequest.setInstitutionId(user.getInstitutionId());
+            approvalRequestRepository.save(approvalRequest);
+
+            return RoleResponse.fromCodeAndDescription(ResponseCode.SUCCESSFUL, "Request submitted for approval.");
+        } catch (Exception e) {
+            LoggerUtility.logError("initiateCreateRole", "Error while submitting create role request: " + e.getMessage());
+            return RoleResponse.fromCodeAndDescription(ResponseCode.FAILED, "Failed to submit request.");
+        }
+    }
 
     public RoleResponse createRole(RoleRequest request) {
         if (request.getName() == null || request.getName().isEmpty()) {
-            return RoleResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Role name is required");
+            return RoleResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Role name is required");
         }
 
         if (roleRepository.findByName(request.getName()) != null) {
@@ -79,6 +117,35 @@ public class RoleService {
         return roleResponse;
     }
 
+    public RoleResponse initiateUpdateRole(RoleRequest request) {
+        User user = customUserDetailsService.getLoggedInUsername();
+        String initiator = user.getUsername();
+
+        if (request.getId() == null) {
+            return RoleResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "id is required");
+        }
+
+        try {
+            Role role = roleRepository.findById(request.getId()).orElse(null);
+            if (role == null) {
+                return RoleResponse.fromCodeAndDescription(ResponseCode.FAILED, "Invalid id " + request.getId());
+            }
+
+            ApprovalRequest approvalRequest = new ApprovalRequest();
+            approvalRequest.setRequestType(ApprovalRequestType.UPDATE_ROLE);
+            approvalRequest.setRequestPayload(new ObjectMapper().writeValueAsString(request));
+            approvalRequest.setInitiator(initiator);
+            approvalRequest.setStatus(ApprovalStatus.PENDING);
+            approvalRequest.setCreatedDate(LocalDateTime.now());
+            approvalRequest.setInstitutionId(user.getInstitutionId());
+            approvalRequestRepository.save(approvalRequest);
+
+            return RoleResponse.fromCodeAndDescription(ResponseCode.SUCCESSFUL, "Update request submitted for approval.");
+        } catch (Exception e) {
+            LoggerUtility.logError("initiateUpdateRole", "Error while submitting update role request: " + e.getMessage());
+            return RoleResponse.fromCodeAndDescription(ResponseCode.FAILED, "Failed to submit update request.");
+        }
+    }
 
     public RoleResponse updateRole(RoleRequest request) {
         RoleResponse roleResponse;

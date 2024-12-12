@@ -23,14 +23,23 @@ public class UserController {
 
     private final UserService userService;
 
-    @PostMapping(value = "/create")
-    @ApiOperation("Create User")
-    public ResponseEntity<UserResponse> createUser(@RequestBody UserRequest userRequest) {
-        UserResponse userResponse = userService.createUser(userRequest);
-        return new ResponseEntity<>(userResponse, HttpStatus.CREATED);
+    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'CORALPAY_ADMIN', 'INSTITUTION_ADMIN')")
+    @PostMapping(value = "/initiatecreateuser")
+    @ApiOperation("Initiate Create User")
+    public ResponseEntity<UserResponse> initiateCreateUser(@RequestBody UserRequest request) {
+        UserResponse response = userService.initiateCreateUser(request);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'ADMIN', 'CUSTOMER_SUPPORT', 'INSTITUTION_ADMIN', 'CORALPAY_USER')")
+    @PreAuthorize("hasAnyAuthority('MAKER')")
+    @PostMapping(value = "/initiateupdateuser")
+    @ApiOperation("Initiate Update User")
+    public ResponseEntity<UserResponse> initiateUpdateUser(@RequestBody UserRequest request) {
+        UserResponse response = userService.initiateUpdateUser(request);
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'CORALPAY_ADMIN', 'CUSTOMER_SUPPORT', 'INSTITUTION_ADMIN', 'CORALPAY_USER', 'API_USER')")
     @PutMapping(value = "/togglestatus")
     @ApiOperation("Toggle User Status")
     public ResponseEntity<UserResponse> toggleUserStatus(@Validated @RequestBody UserStatus userStatus) {
@@ -38,7 +47,7 @@ public class UserController {
         return new ResponseEntity<>(user, HttpStatus.OK);
     }
 
-    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'ADMIN', 'CUSTOMER_SUPPORT', 'INSTITUTION_ADMIN', 'ORDINARY', 'CORALPAY_USER')")
+    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'CORALPAY_ADMIN', 'CUSTOMER_SUPPORT', 'INSTITUTION_ADMIN', 'INSTITUTION_USER', 'CORALPAY_USER', 'API_USER')")
     @GetMapping
     @ApiOperation("Get User by username")
     public ResponseEntity<UserResponse> getUser(@RequestParam String username) {
@@ -46,10 +55,10 @@ public class UserController {
         return new ResponseEntity<>(user, HttpStatus.OK);
     }
 
-    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'ADMIN', 'CUSTOMER_SUPPORT', 'INSTITUTION_ADMIN', 'CORALPAY_USER')")
+    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'CORALPAY_ADMIN', 'CUSTOMER_SUPPORT', 'INSTITUTION_ADMIN', 'INSTITUTION_USER', 'CORALPAY_USER', 'API_USER')")
     @GetMapping(value = "/list")
     @ApiOperation("Fetch Users for institution")
-    public ResponseEntity<?> listUsers(@RequestParam(required = true) String institutionId,
+    public ResponseEntity<?> listUsers(@RequestParam(required = true) Long institutionId,
                                              @RequestParam(required = false) String username,
                                              @RequestParam(required = false) String firstname,
                                              @RequestParam(required = false) String lastname,
@@ -60,15 +69,7 @@ public class UserController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'ADMIN', 'CUSTOMER_SUPPORT', 'INSTITUTION_ADMIN', 'ORDINARY', 'CORALPAY_USER')")
-    @PutMapping(value = "/update")
-    @ApiOperation("Update User")
-    public ResponseEntity<UserResponse> updateUser(@Validated @RequestBody UserRequest userRequest) {
-        UserResponse user = userService.updateUser(userRequest);
-        return new ResponseEntity<>(user, HttpStatus.OK);
-    }
-
-    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'ADMIN', 'INSTITUTION_ADMIN', 'CORALPAY_USER')")
+    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'CORALPAY_ADMIN', 'INSTITUTION_ADMIN', 'CORALPAY_USER', 'API_USER')")
     @PutMapping("/unlock")
     public ResponseEntity<UserResponse> unlockUser(@Validated @RequestBody UserDto request){
         UserResponse user = userService.unlockUser(request.getUsername());
@@ -82,7 +83,7 @@ public class UserController {
         return new ResponseEntity<>(user, HttpStatus.OK);
     }
 
-    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'ADMIN', 'CUSTOMER_SUPPORT', 'INSTITUTION_ADMIN', 'ORDINARY', 'CORALPAY_USER')")
+    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'CORALPAY_ADMIN', 'CUSTOMER_SUPPORT', 'INSTITUTION_ADMIN', 'INSTITUTION_USER', 'CORALPAY_USER', 'API_USER')")
     @PutMapping("/changepassword")
     @ApiOperation("Change  User password")
     public ResponseEntity<UserResponse> changePassword(@Validated @RequestBody ChangePasswordDto request){

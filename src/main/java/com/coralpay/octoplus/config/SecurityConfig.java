@@ -71,7 +71,6 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
                         "/swagger-ui.html",
                         "/api/authenticate/login",
                         "/transaction",
-                        "/api/user/create",
                         "/api/authenticate/login",
                         "/api/authenticate/token",
                         "/api/user/passwordactivation",

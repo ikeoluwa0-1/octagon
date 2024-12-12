@@ -147,7 +147,7 @@ public class TransactionService {
     private TransactionResponse validateProcessTransaction(TransactionRequest request) {
         if (request == null) {
             LoggerUtility.logInfo("processTransaction", "Request cannot be null");
-            return TransactionResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Request cannot be null");
+            return TransactionResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Request cannot be null");
         }
 
         if (request.getTransactionAmount() == null || request.getTransactionAmount().compareTo(BigDecimal.ZERO) <= 0) {
@@ -157,17 +157,17 @@ public class TransactionService {
 
         if (request.getTransactionCurrency() == null || request.getTransactionCurrency().isEmpty()) {
             LoggerUtility.logInfo("processTransaction", "Transaction Currency cannot be empty " + request.getTransactionCurrency());
-            return TransactionResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Transaction Currency cannot be empty ");
+            return TransactionResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Transaction Currency cannot be empty ");
         }
 
         if (request.getCardNo() == null || request.getCardNo().length() < 16 || request.getCardNo().length() > 19) {
             LoggerUtility.logInfo("processTransaction", "Card number must be between 16 and 19 digits long: " + request.getCardNo());
-            return TransactionResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Card number must be between 16 and 19 digits long");
+            return TransactionResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Card number must be between 16 and 19 digits long");
         }
 
         if (request.getStan() == null || request.getStan().isEmpty()) {
             LoggerUtility.logInfo("processTransaction", "STAN cannot be null or empty" + request.getStan());
-            return TransactionResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "STAN cannot be null or empty");
+            return TransactionResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "STAN cannot be null or empty");
         }
         return null;
     }

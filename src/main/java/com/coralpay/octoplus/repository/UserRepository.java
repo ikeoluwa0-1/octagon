@@ -16,8 +16,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
 
     User findByUsername(String username);
-    List<User> findByInstitutionIdIgnoreCase(String institutionId);
 
+    List<User> findByInstitutionId(Long institutionId);
 
     Optional<User> findUserByUsername(String username);
 
@@ -25,7 +25,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     List<User> findLockedUsers();
 
     @Query("SELECT u FROM User u WHERE u.institutionId = :institutionId AND u.username like %:username%")
-    List<User> findByInstitutionIdIgnoreCaseAndUsernameIgnoreCase(@Param("institutionId")String institutionId,
+    List<User> findByInstitutionIdAndUsernameIgnoreCase(@Param("institutionId")Long institutionId,
                                                                      @Param("username")String username);
 
     @Query("SELECT u FROM User u " +
@@ -33,7 +33,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             "AND ((:username IS NULL) OR (:username IS NOT NULL AND u.username = :username)) " +
             "AND ((:firstname IS NULL) OR (:firstname IS NOT NULL AND u.firstname = :firstname)) " +
             "AND ((:lastname IS NULL) OR (:lastname IS NOT NULL AND u.lastname = :lastname)) ")
-    Page<User> searchUser(@Param("institutionId") String institutionId,
+    Page<User> searchUser(@Param("institutionId") Long institutionId,
                                          @Param("username") String username,
                                          @Param("firstname") String firstname,
                                          @Param("lastname") String lastname,

@@ -1,14 +1,22 @@
 package com.coralpay.octoplus.service;
 
+import com.coralpay.octoplus.config.CustomUserDetailsService;
 import com.coralpay.octoplus.constants.ResponseCode;
 import com.coralpay.octoplus.dto.request.PermissionRequest;
 import com.coralpay.octoplus.dto.response.PermissionResponse;
+import com.coralpay.octoplus.enums.ApprovalRequestType;
+import com.coralpay.octoplus.enums.ApprovalStatus;
+import com.coralpay.octoplus.model.ApprovalRequest;
 import com.coralpay.octoplus.model.Permission;
+import com.coralpay.octoplus.model.User;
+import com.coralpay.octoplus.repository.ApprovalRequestRepository;
 import com.coralpay.octoplus.repository.PermissionRepository;
 import com.coralpay.octoplus.util.LoggerUtility;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -16,12 +24,43 @@ import java.util.List;
 public class PermissionService {
 
     private final PermissionRepository permissionRepository;
+    private final CustomUserDetailsService customUserDetailsService;
+    private final ApprovalRequestRepository approvalRequestRepository;
 
+
+    public PermissionResponse initiateCreatePermission(PermissionRequest request) {
+        User user = customUserDetailsService.getLoggedInUsername();
+        String initiator = user.getUsername();
+
+        if (request.getName() == null || request.getName().isEmpty()) {
+            return PermissionResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Permission name is required");
+        }
+
+        if (permissionRepository.findByName(request.getName()).isPresent()) {
+            return PermissionResponse.fromCodeAndDescription(ResponseCode.DUPLICATE_OR_CONFLICT, "Permission already exists");
+        }
+
+        try {
+            ApprovalRequest approvalRequest = new ApprovalRequest();
+            approvalRequest.setRequestType(ApprovalRequestType.CREATE_PERMISSION);
+            approvalRequest.setRequestPayload(new ObjectMapper().writeValueAsString(request));
+            approvalRequest.setInitiator(initiator);
+            approvalRequest.setStatus(ApprovalStatus.PENDING);
+            approvalRequest.setCreatedDate(LocalDateTime.now());
+            approvalRequest.setInstitutionId(user.getInstitutionId());
+            approvalRequestRepository.save(approvalRequest);
+
+            return PermissionResponse.fromCodeAndDescription(ResponseCode.SUCCESSFUL, "Request submitted for approval.");
+        } catch (Exception e) {
+            LoggerUtility.logError("initiateCreatePermission", "Error while submitting create permission request: " + e.getMessage());
+            return PermissionResponse.fromCodeAndDescription(ResponseCode.FAILED, "Failed to submit request.");
+        }
+    }
 
     // Create a new permission
     public PermissionResponse createPermission(PermissionRequest request) {
         if (permissionRepository.findByName(request.getName()).isPresent()) {
-            return PermissionResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Permission already exists");
+            return PermissionResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Permission already exists");
         }
 
         Permission permission = new Permission();
@@ -66,6 +105,36 @@ public class PermissionService {
         return permissionResponse;
     }
 
+    public PermissionResponse initiateUpdatePermission(PermissionRequest request) {
+        User user = customUserDetailsService.getLoggedInUsername();
+        String initiator = user.getUsername();
+
+        if (request.getId() == null) {
+            return PermissionResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "id is required");
+        }
+
+        try {
+            Permission permission = permissionRepository.findById(request.getId()).orElse(null);
+            if (permission == null) {
+                return PermissionResponse.fromCodeAndDescription(ResponseCode.FAILED, "Invalid id " + request.getId());
+            }
+
+            ApprovalRequest approvalRequest = new ApprovalRequest();
+            approvalRequest.setRequestType(ApprovalRequestType.UPDATE_PERMISSION);
+            approvalRequest.setRequestPayload(new ObjectMapper().writeValueAsString(request));
+            approvalRequest.setInitiator(initiator);
+            approvalRequest.setStatus(ApprovalStatus.PENDING);
+            approvalRequest.setCreatedDate(LocalDateTime.now());
+            approvalRequest.setInstitutionId(user.getInstitutionId());
+            approvalRequestRepository.save(approvalRequest);
+
+            return PermissionResponse.fromCodeAndDescription(ResponseCode.SUCCESSFUL, "Update request submitted for approval.");
+        } catch (Exception e) {
+            LoggerUtility.logError("initiateUpdatePermission", "Error while submitting update permission request: " + e.getMessage());
+            return PermissionResponse.fromCodeAndDescription(ResponseCode.FAILED, "Failed to submit update request.");
+        }
+    }
+
     // Update a permission
     public PermissionResponse updatePermission(PermissionRequest request) {
 
@@ -80,7 +149,7 @@ public class PermissionService {
             if (request.getName() != null && !request.getName().isEmpty()) {
                 permission.setName(request.getName());
             } else {
-                return PermissionResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Name is required");
+                return PermissionResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Name is required");
             }
 
             permission = permissionRepository.save(permission);

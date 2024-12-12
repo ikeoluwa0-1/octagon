@@ -60,10 +60,10 @@ public class AuthService {
 
     public LoginResponse loginUser(LoginRequest loginRequest) {
         if (loginRequest.getUsername() == null || loginRequest.getUsername().isEmpty()) {
-            return LoginResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Username is required");
+            return LoginResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Username is required");
         }
         if (loginRequest.getPassword() == null || loginRequest.getPassword().isEmpty()) {
-            return LoginResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "password is required");
+            return LoginResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "password is required");
         }
 
         LoginResponse loginResponse = new LoginResponse();
@@ -173,10 +173,10 @@ public class AuthService {
 
     public TokenResponse accessToken(LoginRequest loginRequest) {
         if (loginRequest.getUsername() == null || loginRequest.getUsername().isEmpty()) {
-            return TokenResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "Username is required");
+            return TokenResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Username is required");
         }
         if (loginRequest.getPassword() == null || loginRequest.getPassword().isEmpty()) {
-            return TokenResponse.fromCodeAndDescription(ResponseCode.BAD_REQUEST, "password is required");
+            return TokenResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "password is required");
         }
 
         TokenResponse tokenResponse = new TokenResponse();

@@ -2,9 +2,11 @@ package com.coralpay.octoplus.service;
 
 import com.coralpay.octoplus.constants.PermissionsConstants;
 import com.coralpay.octoplus.constants.RolesConstants;
+import com.coralpay.octoplus.model.FinancialInstitution;
 import com.coralpay.octoplus.model.Permission;
 import com.coralpay.octoplus.model.Role;
 import com.coralpay.octoplus.model.User;
+import com.coralpay.octoplus.repository.FinancialInstitutionRepository;
 import com.coralpay.octoplus.repository.PermissionRepository;
 import com.coralpay.octoplus.repository.RoleRepository;
 import com.coralpay.octoplus.repository.UserRepository;
@@ -24,13 +26,16 @@ public class DataSeederService {
     private final RoleRepository roleRepository;
     private final PermissionRepository permissionRepository;
     private final UserRepository userRepository;
+    private final FinancialInstitutionRepository financialInstitutionRepository;
 
     public DataSeederService(RoleRepository roleRepository,
                              PermissionRepository permissionRepository,
-                             UserRepository userRepository){
+                             UserRepository userRepository,
+                             FinancialInstitutionRepository financialInstitutionRepository) {
         this.roleRepository = roleRepository;
         this.permissionRepository = permissionRepository;
         this.userRepository = userRepository;
+        this.financialInstitutionRepository = financialInstitutionRepository;
     }
 
     @Transactional
@@ -47,26 +52,18 @@ public class DataSeederService {
                 PermissionsConstants.RENEW_CARD,
                 PermissionsConstants.VIEW_CARDS,
                 PermissionsConstants.UPDATE_CARD_STATE,
-                PermissionsConstants.CREATE_INSTITUTION,
-                PermissionsConstants.UPDATE_INSTITUTION,
                 PermissionsConstants.VIEW_INSTITUTION_DETAIL,
                 PermissionsConstants.VIEW_INSTITUTIONS,
                 PermissionsConstants.TOGGLE_INSTITUTION_STATUS,
-                PermissionsConstants.CREATE_PERMISSION,
                 PermissionsConstants.VIEW_PERMISSION_DETAIL,
                 PermissionsConstants.VIEW_PERMISSIONS,
-                PermissionsConstants.UPDATE_PERMISSION,
                 PermissionsConstants.DELETE_PERMISSION,
-                PermissionsConstants.CREATE_ROLE,
                 PermissionsConstants.VIEW_ROLE_DETAIL,
                 PermissionsConstants.VIEW_ROLES,
-                PermissionsConstants.UPDATE_ROLE,
                 PermissionsConstants.DELETE_ROLE,
-                PermissionsConstants.CREATE_USER,
                 PermissionsConstants.TOGGLE_USER_STATUS,
                 PermissionsConstants.VIEW_USER_DETAIL,
                 PermissionsConstants.VIEW_USERS,
-                PermissionsConstants.UPDATE_USER,
                 PermissionsConstants.UNLOCK_USER,
                 PermissionsConstants.ACTIVATE_USER_PASSWORD,
                 PermissionsConstants.CHANGE_USER_PASSWORD,
@@ -75,27 +72,19 @@ public class DataSeederService {
                 PermissionsConstants.RESET_USER_PASSWORD
         ));
 
-        seedRoleWithPermissions(RolesConstants.ADMIN, Set.of(
-                PermissionsConstants.CREATE_INSTITUTION,
-                PermissionsConstants.UPDATE_INSTITUTION,
+        seedRoleWithPermissions(RolesConstants.CORALPAY_ADMIN, Set.of(
                 PermissionsConstants.VIEW_INSTITUTION_DETAIL,
                 PermissionsConstants.VIEW_INSTITUTIONS,
                 PermissionsConstants.TOGGLE_INSTITUTION_STATUS,
-                PermissionsConstants.CREATE_PERMISSION,
                 PermissionsConstants.VIEW_PERMISSION_DETAIL,
                 PermissionsConstants.VIEW_PERMISSIONS,
-                PermissionsConstants.UPDATE_PERMISSION,
                 PermissionsConstants.DELETE_PERMISSION,
-                PermissionsConstants.CREATE_ROLE,
                 PermissionsConstants.VIEW_ROLE_DETAIL,
                 PermissionsConstants.VIEW_ROLES,
-                PermissionsConstants.UPDATE_ROLE,
                 PermissionsConstants.DELETE_ROLE,
-                PermissionsConstants.CREATE_USER,
                 PermissionsConstants.TOGGLE_USER_STATUS,
                 PermissionsConstants.VIEW_USER_DETAIL,
                 PermissionsConstants.VIEW_USERS,
-                PermissionsConstants.UPDATE_USER,
                 PermissionsConstants.UNLOCK_USER,
                 PermissionsConstants.ACTIVATE_USER_PASSWORD,
                 PermissionsConstants.CHANGE_USER_PASSWORD,
@@ -113,11 +102,9 @@ public class DataSeederService {
                 PermissionsConstants.UPDATE_CARD_STATE,
                 PermissionsConstants.VIEW_ROLE_DETAIL,
                 PermissionsConstants.VIEW_ROLES,
-                PermissionsConstants.CREATE_USER,
                 PermissionsConstants.TOGGLE_USER_STATUS,
                 PermissionsConstants.VIEW_USER_DETAIL,
                 PermissionsConstants.VIEW_USERS,
-                PermissionsConstants.UPDATE_USER,
                 PermissionsConstants.UNLOCK_USER,
                 PermissionsConstants.ACTIVATE_USER_PASSWORD,
                 PermissionsConstants.CHANGE_USER_PASSWORD,
@@ -125,10 +112,7 @@ public class DataSeederService {
                 PermissionsConstants.RESEND_USER_OTP,
                 PermissionsConstants.RESET_USER_PASSWORD,
                 PermissionsConstants.VIEW_INSTITUTION_DETAIL
-
-
-
-                ));
+        ));
 
         seedRoleWithPermissions(RolesConstants.CUSTOMER_SUPPORT, Set.of(
                 PermissionsConstants.VIEW_CARDS,
@@ -141,7 +125,6 @@ public class DataSeederService {
                 PermissionsConstants.TOGGLE_USER_STATUS,
                 PermissionsConstants.VIEW_USER_DETAIL,
                 PermissionsConstants.VIEW_USERS,
-                PermissionsConstants.UPDATE_USER,
                 PermissionsConstants.ACTIVATE_USER_PASSWORD,
                 PermissionsConstants.CHANGE_USER_PASSWORD,
                 PermissionsConstants.FORGET_USER_PASSWORD,
@@ -151,26 +134,16 @@ public class DataSeederService {
         ));
 
         seedRoleWithPermissions(RolesConstants.CORALPAY_USER, Set.of(
-                PermissionsConstants.CREATE_INSTITUTION,
-                PermissionsConstants.UPDATE_INSTITUTION,
                 PermissionsConstants.VIEW_INSTITUTION_DETAIL,
                 PermissionsConstants.VIEW_INSTITUTIONS,
                 PermissionsConstants.TOGGLE_INSTITUTION_STATUS,
-                PermissionsConstants.CREATE_PERMISSION,
                 PermissionsConstants.VIEW_PERMISSION_DETAIL,
                 PermissionsConstants.VIEW_PERMISSIONS,
-                PermissionsConstants.UPDATE_PERMISSION,
-                PermissionsConstants.DELETE_PERMISSION,
-                PermissionsConstants.CREATE_ROLE,
                 PermissionsConstants.VIEW_ROLE_DETAIL,
                 PermissionsConstants.VIEW_ROLES,
-                PermissionsConstants.UPDATE_ROLE,
-                PermissionsConstants.DELETE_ROLE,
-                PermissionsConstants.CREATE_USER,
                 PermissionsConstants.TOGGLE_USER_STATUS,
                 PermissionsConstants.VIEW_USER_DETAIL,
                 PermissionsConstants.VIEW_USERS,
-                PermissionsConstants.UPDATE_USER,
                 PermissionsConstants.UNLOCK_USER,
                 PermissionsConstants.ACTIVATE_USER_PASSWORD,
                 PermissionsConstants.CHANGE_USER_PASSWORD,
@@ -179,7 +152,7 @@ public class DataSeederService {
                 PermissionsConstants.RESET_USER_PASSWORD
         ));
 
-        seedRoleWithPermissions(RolesConstants.ORDINARY, Set.of(
+        seedRoleWithPermissions(RolesConstants.INSTITUTION_USER, Set.of(
                 PermissionsConstants.ACTIVATE_CARD,
                 PermissionsConstants.RESET_PIN,
                 PermissionsConstants.CREATE_CARD,
@@ -188,13 +161,60 @@ public class DataSeederService {
                 PermissionsConstants.UPDATE_CARD_STATE,
                 PermissionsConstants.VIEW_INSTITUTION_DETAIL,
                 PermissionsConstants.VIEW_USER_DETAIL,
-                PermissionsConstants.UPDATE_USER,
                 PermissionsConstants.ACTIVATE_USER_PASSWORD,
                 PermissionsConstants.CHANGE_USER_PASSWORD,
                 PermissionsConstants.FORGET_USER_PASSWORD,
                 PermissionsConstants.RESEND_USER_OTP,
                 PermissionsConstants.RESET_USER_PASSWORD
         ));
+
+        seedRoleWithPermissions(RolesConstants.MAKER, Set.of(
+                PermissionsConstants.INITIATE_CREATE_INSTITUTION,
+                PermissionsConstants.INITIATE_UPDATE_INSTITUTION,
+                PermissionsConstants.INITIATE_CREATE_PERMISSION,
+                PermissionsConstants.INITIATE_UPDATE_PERMISSION,
+                PermissionsConstants.INITIATE_CREATE_ROLE,
+                PermissionsConstants.INITIATE_UPDATE_ROLE,
+                PermissionsConstants.INITIATE_CREATE_USER,
+                PermissionsConstants.INITIATE_UPDATE_USER,
+                PermissionsConstants.CANCEL_REQUEST,
+                PermissionsConstants.VIEW_REQUEST_DETAIL,
+                PermissionsConstants.VIEW_REQUESTS
+
+
+
+        ));
+
+        seedRoleWithPermissions(RolesConstants.CHECKER, Set.of(
+                PermissionsConstants.APPROVE_REQUEST,
+                PermissionsConstants.VIEW_REQUEST_DETAIL,
+                PermissionsConstants.VIEW_REQUESTS
+
+        ));
+
+        seedRoleWithPermissions(RolesConstants.API_USER, Set.of(
+                PermissionsConstants.ACTIVATE_CARD,
+                PermissionsConstants.RESET_PIN,
+                PermissionsConstants.CREATE_CARD,
+                PermissionsConstants.RENEW_CARD,
+                PermissionsConstants.VIEW_CARDS,
+                PermissionsConstants.UPDATE_CARD_STATE,
+                PermissionsConstants.VIEW_ROLE_DETAIL,
+                PermissionsConstants.VIEW_ROLES,
+                PermissionsConstants.TOGGLE_USER_STATUS,
+                PermissionsConstants.VIEW_USER_DETAIL,
+                PermissionsConstants.VIEW_USERS,
+                PermissionsConstants.UNLOCK_USER,
+                PermissionsConstants.ACTIVATE_USER_PASSWORD,
+                PermissionsConstants.CHANGE_USER_PASSWORD,
+                PermissionsConstants.FORGET_USER_PASSWORD,
+                PermissionsConstants.RESEND_USER_OTP,
+                PermissionsConstants.RESET_USER_PASSWORD,
+                PermissionsConstants.VIEW_INSTITUTION_DETAIL
+        ));
+
+        // Seed Coralpay Institution
+        seedCoralpayInstitution();
 
         // Seed admin user
         seedAdminUser();
@@ -208,33 +228,37 @@ public class DataSeederService {
                 new Permission(PermissionsConstants.RENEW_CARD),
                 new Permission(PermissionsConstants.VIEW_CARDS),
                 new Permission(PermissionsConstants.UPDATE_CARD_STATE),
-                new Permission(PermissionsConstants.CREATE_INSTITUTION),
-                new Permission(PermissionsConstants.UPDATE_INSTITUTION),
                 new Permission(PermissionsConstants.VIEW_INSTITUTION_DETAIL),
                 new Permission(PermissionsConstants.VIEW_INSTITUTIONS),
                 new Permission(PermissionsConstants.TOGGLE_INSTITUTION_STATUS),
-                new Permission(PermissionsConstants.CREATE_PERMISSION),
                 new Permission(PermissionsConstants.VIEW_PERMISSION_DETAIL),
                 new Permission(PermissionsConstants.VIEW_PERMISSIONS),
-                new Permission(PermissionsConstants.UPDATE_PERMISSION),
                 new Permission(PermissionsConstants.DELETE_PERMISSION),
-                new Permission(PermissionsConstants.CREATE_ROLE),
                 new Permission(PermissionsConstants.VIEW_ROLE_DETAIL),
                 new Permission(PermissionsConstants.VIEW_ROLES),
-                new Permission(PermissionsConstants.UPDATE_ROLE),
                 new Permission(PermissionsConstants.DELETE_ROLE),
-                new Permission(PermissionsConstants.CREATE_USER),
                 new Permission(PermissionsConstants.TOGGLE_USER_STATUS),
                 new Permission(PermissionsConstants.VIEW_USER_DETAIL),
                 new Permission(PermissionsConstants.VIEW_USERS),
-                new Permission(PermissionsConstants.UPDATE_USER),
                 new Permission(PermissionsConstants.UNLOCK_USER),
                 new Permission(PermissionsConstants.ACTIVATE_USER_PASSWORD),
                 new Permission(PermissionsConstants.CHANGE_USER_PASSWORD),
                 new Permission(PermissionsConstants.FORGET_USER_PASSWORD),
                 new Permission(PermissionsConstants.RESEND_USER_OTP),
-                new Permission(PermissionsConstants.RESET_USER_PASSWORD)
-        );
+                new Permission(PermissionsConstants.RESET_USER_PASSWORD),
+                new Permission(PermissionsConstants.INITIATE_CREATE_INSTITUTION),
+                new Permission(PermissionsConstants.INITIATE_UPDATE_INSTITUTION),
+                new Permission(PermissionsConstants.APPROVE_REQUEST),
+                new Permission(PermissionsConstants.CANCEL_REQUEST),
+                new Permission(PermissionsConstants.VIEW_REQUEST_DETAIL),
+                new Permission(PermissionsConstants.VIEW_REQUESTS),
+                new Permission(PermissionsConstants.INITIATE_CREATE_PERMISSION),
+                new Permission(PermissionsConstants.INITIATE_UPDATE_PERMISSION),
+                new Permission(PermissionsConstants.INITIATE_CREATE_ROLE),
+                new Permission(PermissionsConstants.INITIATE_UPDATE_ROLE),
+                new Permission(PermissionsConstants.INITIATE_CREATE_USER),
+                new Permission(PermissionsConstants.INITIATE_UPDATE_USER)
+                );
     }
 
     private void seedRoleWithPermissions(String roleName, Set<String> permissionNames) {
@@ -258,6 +282,8 @@ public class DataSeederService {
     private void seedAdminUser() {
         // Check if the admin user already exists
         User userExists = userRepository.findByUsername("admin");
+        Role makerRole = roleRepository.findByName(RolesConstants.MAKER);
+        Role checkerRole = roleRepository.findByName(RolesConstants.CHECKER);
         if (userExists != null) {
             return;        }
 
@@ -267,18 +293,37 @@ public class DataSeederService {
             throw new IllegalStateException("SUPER_ADMIN role must be seeded before seeding admin user.");
         }
 
+        FinancialInstitution institution = financialInstitutionRepository.findByBin("00000000").orElse(null);
+        if (institution == null) {
+            throw new IllegalStateException("Coralpay Institution must be seeded before seeding super admin user.");
+        }
+
+
         // Create the admin user
         User user = new User();
         user.setUsername("admin");
         user.setFirstname("admin");
         user.setLastname("admin");
+        user.setInstitutionId(institution.getId());
         user.setPassword(PasswordEncryptor.encryptPassword("password"));
         user.setIsActive(true);
         user.setCreatedDate(LocalDateTime.now());
-        user.setRoles(Set.of(superAdminRole));
+        user.setRoles(Set.of(superAdminRole, makerRole, checkerRole));
         user.setPasswordChangedDate(LocalDateTime.now());
 
         userRepository.save(user);
+    }
+
+    private void seedCoralpayInstitution() {
+        FinancialInstitution institutionExists = financialInstitutionRepository.findByBin("00000000").orElse(null);
+        if (institutionExists != null) {  return; }
+
+        FinancialInstitution financialInstitution = new FinancialInstitution();
+        financialInstitution.setBin("00000000");
+        financialInstitution.setName("CORALPAY");
+        financialInstitution.setCountry("NIGERIA");
+        financialInstitution.setIsActive(true);
+        financialInstitutionRepository.save(financialInstitution);
     }
 
     private void seedPermissions(Set<Permission> permissions) {

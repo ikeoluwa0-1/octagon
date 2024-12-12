@@ -22,7 +22,7 @@ public class LoginResponse {
     private String responseCode;
     private String responseMessage;
     private String username;
-    private String institutionId;
+    private Long institutionId;
     private String adminId;
     private String firstname;
     private String lastname;

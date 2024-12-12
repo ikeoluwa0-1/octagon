@@ -6,9 +6,8 @@ public class ResponseCode {
     public static final String SUCCESSFUL = "0000";
     public static final String APPROVED_PARTIAL = "0002";
     public static final String APPROVED_VIP = "0003";
-    public static final String BAD_REQUEST = "0006";
-    public static final String GENERAL_ERROR = "0009";
-    public static final String FAILED ="0004";
+    public static final String GENERAL_ERROR = "1079";
+    public static final String FAILED ="1099";
     public static final String DUPLICATE_OR_CONFLICT = "0094";
     public static final String UNAUTHORIZED = "0401";
 
@@ -102,7 +101,6 @@ public class ResponseCode {
             case INVALID_MERCHANT: return "Invalid merchant";
             case DUPLICATE_ENTITY: return "Duplicate entity";
             case INVALID_ACQUIRER: return "Invalid Acquirer";
-            case BAD_REQUEST: return "Bad Request";
             case GENERAL_ERROR: return "General Error";
             case FAILED: return "Failed";
             case DUPLICATE_OR_CONFLICT: return "Duplicate or conflict";
