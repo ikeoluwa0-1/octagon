@@ -1,13 +1,20 @@
 package com.coralpay.octoplus.service;
 
+import com.coralpay.octoplus.config.CustomUserDetailsService;
 import com.coralpay.octoplus.constants.ResponseCode;
 import com.coralpay.octoplus.dto.request.FinancialInstitutionRequest;
 import com.coralpay.octoplus.dto.request.ToggleStatusRequest;
 import com.coralpay.octoplus.dto.response.FinancialInstitutionResponse;
 import com.coralpay.octoplus.dto.response.Response;
+import com.coralpay.octoplus.enums.ApprovalRequestType;
+import com.coralpay.octoplus.enums.ApprovalStatus;
+import com.coralpay.octoplus.model.ApprovalRequest;
 import com.coralpay.octoplus.model.FinancialInstitution;
+import com.coralpay.octoplus.model.User;
+import com.coralpay.octoplus.repository.ApprovalRequestRepository;
 import com.coralpay.octoplus.repository.FinancialInstitutionRepository;
 import com.coralpay.octoplus.util.LoggerUtility;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;
@@ -23,6 +30,8 @@ import java.time.LocalDateTime;
 public class FinancialInstitutionService {
 
     private final FinancialInstitutionRepository financialInstitutionRepository;
+    private final ApprovalRequestRepository approvalRequestRepository;
+    private final CustomUserDetailsService customUserDetailsService;
     private final ModelMapper modelMapper;
 
     public FinancialInstitution getFinancialInstitutionByBin(String bin) {
@@ -30,59 +39,58 @@ public class FinancialInstitutionService {
                 .orElseThrow(() -> new RuntimeException("Financial institution not found for BIN: " + bin));  // Assumes you have a method in the repo to find by BIN
     }
 
-    public FinancialInstitutionResponse createInstitution(FinancialInstitutionRequest request) {
-        FinancialInstitutionResponse financialInstitutionResponse = new FinancialInstitutionResponse();
-        
-        try {
-            if (request.getBin() == null || request.getBin().isEmpty()) {
-                return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "bin is required");
-            }
-            if (request.getName() == null || request.getName().isEmpty()) {
-                return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Institution name is required");
-            }
-            if (request.getWebhookUrl() == null || request.getWebhookUrl().isEmpty()) {
-                return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "webhookUrl is required");
-            }
-            if (request.getInstitutionCode() == null || request.getInstitutionCode().isEmpty()) {
-                return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Institution code is required");
-            }
+    public FinancialInstitutionResponse initiateCreateInstitution(FinancialInstitutionRequest request) {
+        User user = customUserDetailsService.getLoggedInUsername();
+        String initiator = user.getUsername();
 
-
-            FinancialInstitution financialInstitution = financialInstitutionRepository.findByInstitutionCode(request.getInstitutionCode());
-            if (financialInstitution != null) {
-                return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "Financial Institution already exist");
-            }
-
-            FinancialInstitution institution = new FinancialInstitution();
-            institution.setBin(request.getBin());
-            institution.setName(request.getName());
-            institution.setInstitutionCode(request.getInstitutionCode());
-            institution.setCountry(request.getCountry());
-            institution.setContactName(request.getContactName());
-            institution.setContactEmail(request.getContactEmail());
-            institution.setContactPhoneNumber(request.getContactPhoneNumber());
-            institution.setContactAddress(request.getContactAddress());
-            institution.setIsActive(true);
-            institution.setWebhookUrl(request.getWebhookUrl());
-            institution.setCreatedDate(LocalDateTime.now());
-
-            financialInstitutionRepository.save(institution);
-            LoggerUtility.logInfo("createFinancialInstitution", "Financial Institution created - " + institution);
-
-            financialInstitutionResponse.setBin(institution.getBin());
-            financialInstitutionResponse.setInstitutionCode(institution.getInstitutionCode());
-            financialInstitutionResponse.setResponseCode(ResponseCode.SUCCESSFUL);
-            financialInstitutionResponse.setResponseMessage("institution Created Successfully");
-            getResponse(financialInstitutionResponse, institution);
-
-        } catch (Exception e) {
-            LoggerUtility.logInfo("createFinancialInstitution", "Error encountered while trying to create financial institution: " + e.getMessage());
-            e.printStackTrace();
-            financialInstitutionResponse = FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.FAILED, "Unable to create financial institution");
-
+        // Validate input fields
+        String validationError = validateInstitutionRequest(request);
+        if (validationError != null) {
+            return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, validationError);
         }
-        LoggerUtility.logInfo("createFinancialInstitution", "" + financialInstitutionResponse);
-        return financialInstitutionResponse;
+
+        // Check if the institution already exists
+        if (financialInstitutionRepository.findByInstitutionCode(request.getInstitutionCode()) != null) {
+            return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.DUPLICATE_OR_CONFLICT, "Financial Institution already exists");
+        }
+
+        try {
+            ApprovalRequest approvalRequest = new ApprovalRequest();
+            approvalRequest.setRequestType(ApprovalRequestType.CREATE_INSTITUTION);
+            approvalRequest.setRequestPayload(new ObjectMapper().writeValueAsString(request));
+            approvalRequest.setInitiator(initiator);
+            approvalRequest.setStatus(ApprovalStatus.PENDING);
+            approvalRequest.setCreatedDate(LocalDateTime.now());
+            approvalRequest.setInstitutionId(user.getInstitutionId());
+            approvalRequestRepository.save(approvalRequest);
+
+            return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.SUCCESSFUL, "Request submitted for approval.");
+        } catch (Exception e) {
+            LoggerUtility.logError("initiateCreateInstitution", "Error while submitting create institution request: " + e.getMessage());
+            return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.FAILED, "Failed to submit request.");
+        }
+    }
+
+    public FinancialInstitutionResponse createInstitution(FinancialInstitutionRequest request) {
+        String validationError = validateInstitutionRequest(request);
+        if (validationError != null) {
+            return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, validationError);
+        }
+
+        if (financialInstitutionRepository.findByInstitutionCode(request.getInstitutionCode()) != null) {
+            return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "Financial Institution already exists");
+        }
+
+        try {
+            FinancialInstitution institution = mapRequestToEntity(request);
+            financialInstitutionRepository.save(institution);
+
+            LoggerUtility.logInfo("createFinancialInstitution", "Financial Institution created: " + institution);
+            return mapEntityToResponse(institution, "Institution created successfully");
+        } catch (Exception e) {
+            LoggerUtility.logError("createFinancialInstitution", "Error creating financial institution: " + e.getMessage());
+            return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.FAILED, "Unable to create financial institution");
+        }
     }
 
     private void getResponse(FinancialInstitutionResponse financialInstitutionResponse, FinancialInstitution institution) {
@@ -100,16 +108,46 @@ public class FinancialInstitutionService {
         financialInstitutionResponse.setCreatedDate(institution.getCreatedDate());
     }
 
+    public FinancialInstitutionResponse initiateUpdateInstitution(FinancialInstitutionRequest request) {
+        User user = customUserDetailsService.getLoggedInUsername();
+        String initiator = user.getUsername();
+
+        if (request.getId() == null) {
+            return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "InstitutionId is required");
+        }
+
+        try {
+            FinancialInstitution financialInstitution = financialInstitutionRepository.findFinancialInstitutionById(request.getId());
+            if (financialInstitution == null) {
+                return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.FAILED, "Invalid institutionId " + request.getId());
+            }
+
+            ApprovalRequest approvalRequest = new ApprovalRequest();
+            approvalRequest.setRequestType(ApprovalRequestType.UPDATE_INSTITUTION);
+            approvalRequest.setRequestPayload(new ObjectMapper().writeValueAsString(request));
+            approvalRequest.setInitiator(initiator);
+            approvalRequest.setStatus(ApprovalStatus.PENDING);
+            approvalRequest.setCreatedDate(LocalDateTime.now());
+            approvalRequest.setInstitutionId(user.getInstitutionId());
+            approvalRequestRepository.save(approvalRequest);
+
+            return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.SUCCESSFUL, "Update request submitted for approval.");
+        } catch (Exception e) {
+            LoggerUtility.logError("initiateUpdateInstitution", "Error while submitting update institution request: " + e.getMessage());
+            return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.FAILED, "Failed to submit update request.");
+        }
+    }
+
     public FinancialInstitutionResponse updateInstitution(FinancialInstitutionRequest request) {
 
-        if (request.getInstitutionId() == null) {
+        if (request.getId() == null) {
             return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "InstitutionId is required");
         }
         FinancialInstitutionResponse financialInstitutionResponse = new FinancialInstitutionResponse();
         try {
-            FinancialInstitution financialInstitution = financialInstitutionRepository.findFinancialInstitutionById(request.getInstitutionId());
+            FinancialInstitution financialInstitution = financialInstitutionRepository.findFinancialInstitutionById(request.getId());
             if (financialInstitution == null) {
-                return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.FAILED, "Invalid institutionId: " + request.getInstitutionId());
+                return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.FAILED, "Invalid institutionId: " + request.getId());
             }
             modelMapper.map(request, financialInstitution);
             financialInstitution.setUpdatedDate(LocalDateTime.now());
@@ -222,6 +260,40 @@ public class FinancialInstitutionService {
 
         }
         LoggerUtility.logInfo("toggleInstitutionStatus", "Financial institution status updated " + response);
+        return response;
+    }
+
+    private String validateInstitutionRequest(FinancialInstitutionRequest request) {
+        if (request.getBin() == null || request.getBin().isEmpty()) return "Bin is required";
+        if (request.getName() == null || request.getName().isEmpty()) return "Institution name is required";
+        if (request.getWebhookUrl() == null || request.getWebhookUrl().isEmpty()) return "Webhook URL is required";
+        if (request.getInstitutionCode() == null || request.getInstitutionCode().isEmpty()) return "Institution code is required";
+        return null;
+    }
+
+    private FinancialInstitution mapRequestToEntity(FinancialInstitutionRequest request) {
+        FinancialInstitution institution = new FinancialInstitution();
+        institution.setBin(request.getBin());
+        institution.setName(request.getName());
+        institution.setInstitutionCode(request.getInstitutionCode());
+        institution.setCountry(request.getCountry());
+        institution.setContactName(request.getContactName());
+        institution.setContactEmail(request.getContactEmail());
+        institution.setContactPhoneNumber(request.getContactPhoneNumber());
+        institution.setContactAddress(request.getContactAddress());
+        institution.setIsActive(true);
+        institution.setWebhookUrl(request.getWebhookUrl());
+        institution.setCreatedDate(LocalDateTime.now());
+        return institution;
+    }
+
+    private FinancialInstitutionResponse mapEntityToResponse(FinancialInstitution institution, String message) {
+        FinancialInstitutionResponse response = new FinancialInstitutionResponse();
+        response.setBin(institution.getBin());
+        response.setInstitutionCode(institution.getInstitutionCode());
+        response.setResponseCode(ResponseCode.SUCCESSFUL);
+        response.setResponseMessage(message);
+        getResponse(response, institution);
         return response;
     }
 }

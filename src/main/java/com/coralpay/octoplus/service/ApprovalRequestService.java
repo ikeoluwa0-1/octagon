@@ -1,0 +1,231 @@
+package com.coralpay.octoplus.service;
+
+import com.coralpay.octoplus.config.CustomUserDetailsService;
+import com.coralpay.octoplus.constants.ResponseCode;
+import com.coralpay.octoplus.dto.request.*;
+import com.coralpay.octoplus.dto.response.*;
+import com.coralpay.octoplus.enums.ApprovalRequestType;
+import com.coralpay.octoplus.enums.ApprovalStatus;
+import com.coralpay.octoplus.model.ApprovalRequest;
+import com.coralpay.octoplus.model.User;
+import com.coralpay.octoplus.repository.ApprovalRequestRepository;
+import com.coralpay.octoplus.util.LoggerUtility;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.RequiredArgsConstructor;
+import org.modelmapper.ModelMapper;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+
+import java.io.IOException;
+import java.time.LocalDateTime;
+
+@Service
+@RequiredArgsConstructor
+public class ApprovalRequestService {
+
+    private final ApprovalRequestRepository approvalRequestRepository;
+    private final CustomUserDetailsService customUserDetailsService;
+    private final FinancialInstitutionService financialInstitutionService;
+    private final RoleService roleService;
+    private final PermissionService permissionService;
+    private final UserService userService;
+    private final ModelMapper modelMapper;
+
+
+
+    public ApprovalResponseDto approveRequest(ApprovalRequestDto approvalRequestDto) {
+        User user = customUserDetailsService.getLoggedInUsername();
+        String authorizer = user.getUsername();
+
+        ApprovalRequest approvalRequest = approvalRequestRepository.findById(approvalRequestDto.getRequestId()).orElse(null);
+        if (approvalRequest == null) {
+            return ApprovalResponseDto.fromCodeAndDescription(ResponseCode.ORIGINAL_NOT_FOUND, "Approval request not found.");
+        }
+
+        if (approvalRequest.getStatus() != ApprovalStatus.PENDING) {
+            return ApprovalResponseDto.fromCodeAndDescription(ResponseCode.REQUESTED_FUNCTION_NOT_SUPPORTED, "Request is not pending approval.");
+        }
+
+        try {
+            if (approvalRequestDto.isApproved()) {
+                return processApproval(approvalRequest, authorizer);
+            } else {
+                updateApprovalRequest(approvalRequest, authorizer, ApprovalStatus.REJECTED, approvalRequestDto.getRejectionReason());
+                return ApprovalResponseDto.fromCodeAndDescription(ResponseCode.SUCCESSFUL, "Request rejected.");
+            }
+        } catch (Exception e) {
+            LoggerUtility.logError("approveRequest", "Error while processing approval request: " + e.getMessage());
+            return ApprovalResponseDto.fromCodeAndDescription(ResponseCode.FAILED, "Failed to process approval.");
+        }
+    }
+
+    private ApprovalResponseDto processApproval(ApprovalRequest approvalRequest, String authorizer) throws IOException {
+        ObjectMapper objectMapper = new ObjectMapper();
+
+        return switch (approvalRequest.getRequestType()) {
+            case CREATE_INSTITUTION, UPDATE_INSTITUTION ->
+                    handleInstitutionApproval(approvalRequest, authorizer, objectMapper);
+            case CREATE_ROLE, UPDATE_ROLE -> handleRoleApproval(approvalRequest, authorizer, objectMapper);
+            case CREATE_PERMISSION, UPDATE_PERMISSION ->
+                    handlePermissionApproval(approvalRequest, authorizer, objectMapper);
+            case CREATE_USER, UPDATE_USER -> handleUserApproval(approvalRequest, authorizer, objectMapper);
+            default ->
+                    ApprovalResponseDto.fromCodeAndDescription(ResponseCode.REQUESTED_FUNCTION_NOT_SUPPORTED, "Unsupported request type.");
+        };
+    }
+
+    private ApprovalResponseDto handleInstitutionApproval(ApprovalRequest approvalRequest, String authorizer, ObjectMapper objectMapper) throws IOException {
+        FinancialInstitutionRequest institutionRequest = objectMapper.readValue(approvalRequest.getRequestPayload(), FinancialInstitutionRequest.class);
+        FinancialInstitutionResponse response = (approvalRequest.getRequestType() == ApprovalRequestType.CREATE_INSTITUTION)
+                ? financialInstitutionService.createInstitution(institutionRequest)
+                : financialInstitutionService.updateInstitution(institutionRequest);
+
+        return buildApprovalResponse(approvalRequest, authorizer, response.getResponseCode(), response.getResponseMessage());
+    }
+
+    private ApprovalResponseDto handleRoleApproval(ApprovalRequest approvalRequest, String authorizer, ObjectMapper objectMapper) throws IOException {
+        RoleRequest roleRequest = objectMapper.readValue(approvalRequest.getRequestPayload(), RoleRequest.class);
+        RoleResponse response = (approvalRequest.getRequestType() == ApprovalRequestType.CREATE_ROLE)
+                ? roleService.createRole(roleRequest)
+                : roleService.updateRole(roleRequest);
+
+        return buildApprovalResponse(approvalRequest, authorizer, response.getResponseCode(), response.getResponseMessage());
+    }
+
+    private ApprovalResponseDto handlePermissionApproval(ApprovalRequest approvalRequest, String authorizer, ObjectMapper objectMapper) throws IOException {
+        PermissionRequest permissionRequest = objectMapper.readValue(approvalRequest.getRequestPayload(), PermissionRequest.class);
+        PermissionResponse response = (approvalRequest.getRequestType() == ApprovalRequestType.CREATE_PERMISSION)
+                ? permissionService.createPermission(permissionRequest)
+                : permissionService.updatePermission(permissionRequest);
+
+        return buildApprovalResponse(approvalRequest, authorizer, response.getResponseCode(), response.getResponseMessage());
+    }
+
+    private ApprovalResponseDto handleUserApproval(ApprovalRequest approvalRequest, String authorizer, ObjectMapper objectMapper) throws IOException {
+        UserRequest userRequest = objectMapper.readValue(approvalRequest.getRequestPayload(), UserRequest.class);
+        UserResponse response = (approvalRequest.getRequestType() == ApprovalRequestType.CREATE_USER)
+                ? userService.createUser(userRequest)
+                : userService.updateUser(userRequest);
+
+        return buildApprovalResponse(approvalRequest, authorizer, response.getResponseCode(), response.getResponseMessage());
+    }
+
+    private ApprovalResponseDto buildApprovalResponse(ApprovalRequest approvalRequest, String authorizer, String responseCode, String responseMessage) {
+        if (ResponseCode.SUCCESSFUL.equals(responseCode)) {
+            updateApprovalRequest(approvalRequest, authorizer, ApprovalStatus.APPROVED, null);
+        }
+
+        return ApprovalResponseDto.fromCodeAndDescription(responseCode, responseMessage);
+    }
+
+
+    public ApprovalResponseDto cancelRequest(CancelRequestDto cancelRequestDto) {
+
+        ApprovalRequest approvalRequest = approvalRequestRepository.findById(cancelRequestDto.getRequestId()).orElse(null);
+        if (approvalRequest == null) {
+            return ApprovalResponseDto.fromCodeAndDescription(ResponseCode.ORIGINAL_NOT_FOUND, "Approval request not found.");
+        }
+
+        if (approvalRequest.getStatus() != ApprovalStatus.PENDING) {
+            return ApprovalResponseDto.fromCodeAndDescription(ResponseCode.REQUESTED_FUNCTION_NOT_SUPPORTED, "Approval Request can not be cancelled.");
+        }
+
+        if (cancelRequestDto.getApprovalStatus() != ApprovalStatus.CANCELLED) {
+            return ApprovalResponseDto.fromCodeAndDescription(ResponseCode.REQUESTED_FUNCTION_NOT_SUPPORTED, "Invalid approval status");
+        }
+
+        try {
+            approvalRequest.setStatus(ApprovalStatus.CANCELLED);
+            approvalRequest.setUpdatedDate(LocalDateTime.now());
+            approvalRequestRepository.save(approvalRequest);
+
+            return ApprovalResponseDto.fromCodeAndDescription(ResponseCode.SUCCESSFUL, "Approval Request cancelled.");
+
+        } catch (Exception e) {
+            LoggerUtility.logError("approveCreateInstitution", "Error while cancelling approval request: " + e.getMessage());
+            return ApprovalResponseDto.fromCodeAndDescription(ResponseCode.FAILED, "Failed to cancel approval request.");
+        }
+    }
+
+
+    private void updateApprovalRequest(ApprovalRequest request, String authorizer, ApprovalStatus status, String rejectionReason) {
+        request.setStatus(status);
+        request.setAuthorizer(authorizer);
+        request.setUpdatedDate(LocalDateTime.now());
+        if (status == ApprovalStatus.REJECTED) {
+            request.setRejectionReason(rejectionReason);
+        }
+        approvalRequestRepository.save(request);
+    }
+
+    private void getResponse(ApprovalResponseDto approvalResponseDto, ApprovalRequest approvalRequest) {
+        approvalResponseDto.setId(approvalRequest.getId());
+        approvalResponseDto.setRequestType(approvalRequest.getRequestType());
+        approvalResponseDto.setRequestPayload(approvalRequest.getRequestPayload());
+        approvalResponseDto.setInitiator(approvalRequest.getInitiator());
+        approvalResponseDto.setAuthorizer(approvalRequest.getAuthorizer());
+        approvalResponseDto.setStatus(approvalRequest.getStatus());
+        approvalResponseDto.setRejectionReason(approvalRequest.getRejectionReason());
+        approvalResponseDto.setInstitutionId(approvalRequest.getInstitutionId());
+        approvalResponseDto.setCreatedDate(approvalRequest.getCreatedDate());
+        approvalResponseDto.setUpdatedDate(approvalRequest.getUpdatedDate());
+    }
+
+
+    public ApprovalResponseDto findApprovalRequest(Long requestId) {
+        if (requestId == null) {
+            return ApprovalResponseDto.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "requestId is required");
+        }
+        ApprovalResponseDto approvalResponseDto = new ApprovalResponseDto();
+
+        try {
+            ApprovalRequest approvalRequest = approvalRequestRepository.findApprovalRequestById(requestId);
+            LoggerUtility.logInfo("findApprovalRequest", "Approval Request details: " + approvalRequest);
+            getResponse(approvalResponseDto, approvalRequest);
+            approvalResponseDto.setResponseCode(ResponseCode.SUCCESSFUL);
+            approvalResponseDto.setResponseMessage("Successful");
+        } catch (Exception e) {
+            LoggerUtility.logInfo("findApprovalRequest", "Error encountered while trying to get Approval Request: " + e.getMessage());
+            e.printStackTrace();
+            approvalResponseDto = ApprovalResponseDto.fromCodeAndDescription(ResponseCode.FAILED, "Unable to get Approval Request");
+
+        }
+
+        LoggerUtility.logInfo("findApprovalRequest", "Approval Request: " + approvalResponseDto);
+        return approvalResponseDto;
+
+    }
+
+    public Response paginatedApprovalRequest(ApprovalRequestType requestType, String initiator, String authorizer,
+                                             ApprovalStatus status, Long institutionId, LocalDateTime startDate,
+                                             LocalDateTime endDate, int page, int pageSize) {
+
+        Response response = new Response();
+
+        LoggerUtility.logInfo("paginatedApprovalRequest", "Fetching Approval Request list...");
+        try {
+            Pageable pageable = PageRequest.of(page, pageSize, Sort.by(Sort.Direction.DESC, "id"));
+            Page<ApprovalRequest> pagedResult = approvalRequestRepository.searchApprovalRequest(requestType, initiator,
+                    authorizer, status, institutionId, startDate, endDate, pageable);
+
+            LoggerUtility.logInfo("paginatedApprovalRequest", "Approval Request size is: " + pagedResult.getTotalElements());
+            Page<ApprovalResponseDto> approvalResponses = pagedResult.map(this::approvalResponse);
+            response.setCode(ResponseCode.SUCCESSFUL);
+            response.setDescription("Record fetched successfully");
+            response.setData(approvalResponses);
+        } catch (Exception ex1) {
+            LoggerUtility.logError("paginatedApprovalRequest", "Exception occurred" + ex1);
+        }
+        return response;
+    }
+
+    private ApprovalResponseDto approvalResponse(ApprovalRequest ApprovalResponseDto) {
+        ApprovalResponseDto response = new ApprovalResponseDto();
+        getResponse(response, ApprovalResponseDto);
+        return response;
+    }
+
+}

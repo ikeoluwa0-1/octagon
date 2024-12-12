@@ -25,7 +25,7 @@ public class CardManagementController {
 
     private final CardManagementService cardManagementService;
 
-    @PreAuthorize("hasAnyAuthority('INSTITUTION_ADMIN', 'ORDINARY', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('INSTITUTION_ADMIN', 'INSTITUTION_USER', 'SUPER_ADMIN', 'API_USER')")
     @PutMapping(value = "/activatecard/{token}")
     @ApiOperation("Activate Card")
     public ResponseEntity<CardUpdateResponse> activateCard(@PathVariable String token) {
@@ -33,7 +33,7 @@ public class CardManagementController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @PreAuthorize("hasAnyAuthority('INSTITUTION_ADMIN', 'ORDINARY', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('INSTITUTION_ADMIN', 'INSTITUTION_USER', 'SUPER_ADMIN', 'API_USER')")
     @PutMapping(value = "/resetcardpin/{token}")
     @ApiOperation("Card PIN Reset")
     public ResponseEntity<CardUpdateResponse> resetPin(@PathVariable String token, @RequestBody CardResetPinRequest request) {
@@ -48,7 +48,7 @@ public class CardManagementController {
         return new ResponseEntity<>(createCardResponse, HttpStatus.OK);
     }
 
-    @PreAuthorize("hasAnyAuthority('INSTITUTION_ADMIN', 'ORDINARY', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('INSTITUTION_ADMIN', 'INSTITUTION_USER', 'SUPER_ADMIN', 'API_USER')")
     @PutMapping(value = "/renewcard/{token}")
     @ApiOperation("Card Renewal")
     public ResponseEntity<CardUpdateResponse> renewCard(@PathVariable String token, @RequestBody CardRenewRequest cardRenewRequest) {
@@ -64,7 +64,7 @@ public class CardManagementController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @PreAuthorize("hasAnyAuthority('INSTITUTION_ADMIN', 'ORDINARY', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('INSTITUTION_ADMIN', 'INSTITUTION_USER', 'SUPER_ADMIN', 'API_USER')")
     @GetMapping(value = "/cardslist")
     @ApiOperation("Get All Cards")
     public ResponseEntity<GetCardsResponse> listCards() {
@@ -76,7 +76,7 @@ public class CardManagementController {
         }
     }
 
-    @PreAuthorize("hasAnyAuthority('INSTITUTION_ADMIN', 'ORDINARY', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('INSTITUTION_ADMIN', 'INSTITUTION_USER', 'SUPER_ADMIN', 'API_USER')")
     @PutMapping(value = "/updatestate/{token}")
     @ApiOperation("Update Card State")
     public ResponseEntity<CardUpdateResponse> updateState(@PathVariable String token, @RequestBody UpdateStatusRequest request) {

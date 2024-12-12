@@ -18,7 +18,7 @@ import java.util.List;
 @ToString
 public class UserRequest {
     private String username;
-    private String institutionId;
+    private Long institutionId;
     private String firstname;
     private String lastname;
     private String password;

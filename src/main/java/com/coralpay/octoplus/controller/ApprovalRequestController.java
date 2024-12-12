@@ -1,0 +1,71 @@
+package com.coralpay.octoplus.controller;
+
+import com.coralpay.octoplus.dto.request.ApprovalRequestDto;
+import com.coralpay.octoplus.dto.request.CancelRequestDto;
+import com.coralpay.octoplus.dto.response.ApprovalResponseDto;
+import com.coralpay.octoplus.dto.response.Response;
+import com.coralpay.octoplus.enums.ApprovalRequestType;
+import com.coralpay.octoplus.enums.ApprovalStatus;
+import com.coralpay.octoplus.service.ApprovalRequestService;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDateTime;
+
+@RequiredArgsConstructor
+@RestController
+@RequestMapping("/api/approvalrequest")
+@Api(tags = "Approval Request")
+public class ApprovalRequestController {
+
+    private final ApprovalRequestService approvalRequestService;
+
+
+    @PreAuthorize("hasAnyAuthority('CHECKER')")
+    @PostMapping(value = "/approverequest")
+    @ApiOperation("Approve Request")
+    public ResponseEntity<ApprovalResponseDto> approveRequest(@RequestBody ApprovalRequestDto request) {
+        ApprovalResponseDto response = approvalRequestService.approveRequest(request);
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @PreAuthorize("hasAnyAuthority('MAKER')")
+    @PostMapping(value = "/cancelrequest")
+    @ApiOperation("Cancel Request")
+    public ResponseEntity<ApprovalResponseDto> cancelRequest(@RequestBody CancelRequestDto request) {
+        ApprovalResponseDto response = approvalRequestService.cancelRequest(request);
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @PreAuthorize("hasAnyAuthority('MAKER', 'CHECKER')")
+    @GetMapping
+    @ApiOperation("Get Approval Request by Id")
+    public ResponseEntity<ApprovalResponseDto> findById(@RequestParam Long requestId) {
+        ApprovalResponseDto response = approvalRequestService.findApprovalRequest(requestId);
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @PreAuthorize("hasAnyAuthority('MAKER', 'CHECKER')")
+    @GetMapping(value = "/list")
+    @ApiOperation("Get all Approval Request")
+    public ResponseEntity<?> listApproveRequest(@RequestParam(required = false) ApprovalRequestType requestType,
+                                                @RequestParam(required = false) String initiator,
+                                                @RequestParam(required = false) String authorizer,
+                                                @RequestParam(required = false) ApprovalStatus status,
+                                                @RequestParam Long institutionId,
+                                                @RequestParam(required = false) LocalDateTime startDate,
+                                                @RequestParam(required = false) LocalDateTime endDate,
+                                                @RequestParam(defaultValue = "0") Integer page,
+                                                @RequestParam(defaultValue = "10") Integer pageSize) {
+
+        Response response = approvalRequestService.paginatedApprovalRequest(requestType, initiator, authorizer,
+                status, institutionId, startDate, endDate, page, pageSize);
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+}

@@ -24,23 +24,23 @@ public class FinancialInstitutionController {
     private final FinancialInstitutionService financialInstitutionService;
 
 
-    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'ADMIN', 'CORALPAY_USER')")
-    @PostMapping(value = "/create")
-    @ApiOperation("Create Institution")
-    public ResponseEntity<FinancialInstitutionResponse> createInstitution(@RequestBody FinancialInstitutionRequest request) {
-        FinancialInstitutionResponse response = financialInstitutionService.createInstitution(request);
+    @PreAuthorize("hasAnyAuthority('MAKER')")
+    @PostMapping(value = "/initiatecreateinstitution")
+    @ApiOperation("Initiate Create Institution")
+    public ResponseEntity<FinancialInstitutionResponse> initiateCreateInstitution(@RequestBody FinancialInstitutionRequest request) {
+        FinancialInstitutionResponse response = financialInstitutionService.initiateCreateInstitution(request);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'ADMIN', 'CORALPAY_USER')")
-    @PutMapping(value = "/update")
-    @ApiOperation("Update Institution")
-    public ResponseEntity<FinancialInstitutionResponse> updateInstitution(@Validated @RequestBody FinancialInstitutionRequest request) {
-        FinancialInstitutionResponse response = financialInstitutionService.updateInstitution(request);
+    @PreAuthorize("hasAnyAuthority('MAKER')")
+    @PostMapping(value = "/initiateupdateinstitution")
+    @ApiOperation("Initiate Update Institution")
+    public ResponseEntity<FinancialInstitutionResponse> initiateUpdateInstitution(@RequestBody FinancialInstitutionRequest request) {
+        FinancialInstitutionResponse response = financialInstitutionService.initiateUpdateInstitution(request);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'ADMIN', 'CUSTOMER_SUPPORT', 'INSTITUTION_ADMIN', 'ORDINARY', 'CORALPAY_USER')")
+    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'CORALPAY_ADMIN', 'CUSTOMER_SUPPORT', 'INSTITUTION_ADMIN', 'INSTITUTION_USER', 'CORALPAY_USER')")
     @GetMapping
     @ApiOperation("Get Institution by Id")
     public ResponseEntity<FinancialInstitutionResponse> findById(@RequestParam Long institutionId) {
@@ -48,7 +48,7 @@ public class FinancialInstitutionController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'ADMIN', 'CUSTOMER_SUPPORT', 'CORALPAY_USER')")
+    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'CORALPAY_ADMIN', 'CUSTOMER_SUPPORT', 'CORALPAY_USER')")
     @GetMapping(value = "/list")
     @ApiOperation("Get all Institutions")
     public ResponseEntity<?> listInstitution(@RequestParam(required = false) String name,
@@ -61,7 +61,7 @@ public class FinancialInstitutionController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'ADMIN', 'CORALPAY_USER')")
+    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'CORALPAY_ADMIN', 'CORALPAY_USER')")
     @PostMapping(value = "/togglestatus")
     @ApiOperation("Toggle Institution status")
     public ResponseEntity<?> toggleInstitutionStatus(@Validated @RequestBody ToggleStatusRequest toggleStatusRequest) {

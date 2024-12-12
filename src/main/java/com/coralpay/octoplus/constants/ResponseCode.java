@@ -6,8 +6,8 @@ public class ResponseCode {
     public static final String SUCCESSFUL = "0000";
     public static final String APPROVED_PARTIAL = "0002";
     public static final String APPROVED_VIP = "0003";
-    public static final String GENERAL_ERROR = "0009";
-    public static final String FAILED ="0004";
+    public static final String GENERAL_ERROR = "1079";
+    public static final String FAILED ="1099";
     public static final String DUPLICATE_OR_CONFLICT = "0094";
     public static final String UNAUTHORIZED = "0401";
 
