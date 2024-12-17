@@ -20,6 +20,7 @@ public class TransactionResponse {
         private BalanceDto ledgerBalance;
         private boolean success;
         private String approvalCode;
+        private String sessionId;
         private BigDecimal approvalAmount;
 
         public static TransactionResponse fromCodeAndDescription(String code, String description) {

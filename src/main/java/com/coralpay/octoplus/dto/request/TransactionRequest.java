@@ -34,6 +34,7 @@ public class TransactionRequest {
     private List<Fee> fees;
     private Acceptor acceptor;
     private String sourceAccount;
+    private String externalRefNo;
     private String destinationAccount;
     private Boolean forcePost;
     private AccountType accountType;

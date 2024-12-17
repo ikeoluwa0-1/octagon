@@ -41,4 +41,6 @@ public class JcardController {
         TransactionResponse transactionResponse = transactionService.processTransaction(transactionRequest);
         return new ResponseEntity<>(transactionResponse, HttpStatus.OK);
     }
+
 }
+

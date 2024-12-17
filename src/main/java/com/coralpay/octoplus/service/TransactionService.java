@@ -3,7 +3,10 @@ package com.coralpay.octoplus.service;
 import com.coralpay.octoplus.constants.ResponseCode;
 import com.coralpay.octoplus.dto.request.TransactionRequest;
 import com.coralpay.octoplus.dto.response.BalanceDto;
+import com.coralpay.octoplus.dto.response.Response;
 import com.coralpay.octoplus.dto.response.TransactionResponse;
+import com.coralpay.octoplus.enums.AccountType;
+import com.coralpay.octoplus.enums.EventType;
 import com.coralpay.octoplus.model.FinancialInstitution;
 import com.coralpay.octoplus.model.TransactionRecord;
 import com.coralpay.octoplus.repository.TransactionRecordRepository;
@@ -12,6 +15,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
@@ -19,6 +26,7 @@ import org.springframework.web.client.RestTemplate;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Optional;
 
 
 @Service
@@ -34,16 +42,12 @@ public class TransactionService {
     private boolean useMockResponse;
 
     public TransactionResponse processTransaction(TransactionRequest transactionRequest) {
-        TransactionResponse transactionResponse;
-        transactionResponse = validateProcessTransaction(transactionRequest);
-        if(transactionResponse != null) {
+        TransactionResponse transactionResponse = validateProcessTransaction(transactionRequest);
+        if (transactionResponse != null) {
             return transactionResponse;
         }
         try {
             handleDateTimeFields(transactionRequest);
-            // Map the transaction request to a TransactionRecord entity and save it
-            TransactionRecord transaction = modelMapper.map(transactionRequest, TransactionRecord.class);
-            transactionRecordRepository.save(transaction);
 
             // Extract the BIN (first 8 digits of the card number) from the card number
             String bin = transactionRequest.getCardNo().substring(0, 8);
@@ -53,23 +57,114 @@ public class TransactionService {
 
             // Validate that the financial institution and its webhook URL exist
             if (financialInstitution == null || financialInstitution.getWebhookUrl() == null) {
-                LoggerUtility.logInfo("processTransaction", "Financial institution not found or missing webhook URL for BIN: " + bin);
-                return TransactionResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "Financial institution not found or missing webhook URL for BIN: " + bin);
+                LoggerUtility.logInfo("processTransaction", "Missing financial institution or webhook URL for BIN: " + bin);
+                return TransactionResponse.fromCodeAndDescription(
+                        ResponseCode.GENERAL_ERROR, "Missing financial institution or webhook URL for BIN: " + bin);
             }
 
-            // Send the transaction to the bank via the webhook URL
+            // Map the transaction request to a TransactionRecord entity
+            TransactionRecord transaction = modelMapper.map(transactionRequest, TransactionRecord.class);
+            transaction.setExternalRefNo(transactionRequest.getExternalRefNo());
+            transaction.setFinancialInstitution(financialInstitution);
+
+            // Save the initial transaction record
+            transactionRecordRepository.save(transaction);
+
+            // Send transaction to the bank via webhook url
             String webhookUrl = financialInstitution.getWebhookUrl();
             TransactionResponse response = sendTransactionToBank(webhookUrl, transactionRequest);
+
+            // Update the transaction record where externalRefNo in the request matches sessionId in the response
+            transactionRecordRepository.findByExternalRefNo(transactionRequest.getExternalRefNo()).ifPresent(existingTransaction -> {
+                if (transactionRequest.getExternalRefNo().equals(response.getSessionId())) {
+                    existingTransaction.setResponseCode(response.getResponseCode());
+                    existingTransaction.setResponseMessage(response.getResponseMessage());
+                    existingTransaction.setSuccess(response.isSuccess());
+                    transactionRecordRepository.save(existingTransaction);
+                }
+            });
 
             return response;
 
         } catch (Exception e) {
-            LoggerUtility.logError("processTransaction", "Error processing transaction: " + e.getMessage() + e);
-            return TransactionResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "Error processing transaction: " + e.getMessage());
+            LoggerUtility.logError("processTransaction", "Error processing transaction: " + e.getMessage());
+            return TransactionResponse.fromCodeAndDescription(
+                    ResponseCode.GENERAL_ERROR, "Error processing transaction: " + e.getMessage());
         }
     }
 
-    private void handleDateTimeFields(TransactionRequest transactionRequest) {
+
+    public Response paginatedTransactionRecords(Long institutionId, AccountType accountType, String token, String cardNo, EventType eventType, String stan, Boolean success, String rrn, OffsetDateTime localDate, OffsetDateTime captureDate, int page, int pageSize) {
+        Response response = new Response();
+
+        LoggerUtility.logInfo("paginatedTransactionRecords", "Fetching Transaction Record list...");
+        try {
+            Pageable pageable = PageRequest.of(page, pageSize, Sort.by(Sort.Direction.DESC, "id"));
+
+            Page<TransactionRecord> pagedResult = transactionRecordRepository.searchTransactions(
+                  institutionId, accountType, token, cardNo, eventType, stan, success, rrn, localDate, captureDate, pageable);
+
+            LoggerUtility.logInfo("paginatedTransactionRecords", "Transaction Record size is: " + pagedResult.getTotalElements());
+            response.setCode(ResponseCode.SUCCESSFUL);
+            response.setDescription("Transaction Records fetched successfully");
+            response.setData(pagedResult.getContent());
+        } catch (Exception ex) {
+            LoggerUtility.logError("paginatedTransactionRecords", "Exception occurred: " + ex);
+            response.setCode(ResponseCode.FAILED);
+            response.setDescription("An error occurred while fetching transaction records.");
+        }
+        return response;
+    }
+
+    public Response paginatedTransactionRecordsByInstitution(Long institutionId, AccountType accountType, String token, String cardNo, EventType eventType, String stan, Boolean success, String rrn, OffsetDateTime localDate, OffsetDateTime captureDate, int page, int pageSize) {
+        Response response = new Response();
+
+        if (institutionId == null) {
+            LoggerUtility.logInfo("paginatedTransactionRecordsByInstitution", "Bad Request. Missing key field: institutionId");
+            return new Response(ResponseCode.MISSING_FIELDS, "institutionId is required");
+        }
+
+        LoggerUtility.logInfo("paginatedTransactionRecordsByInstitution", "Fetching Transaction Records for Institution ID: " + institutionId);
+        try {
+            Pageable pageable = PageRequest.of(page, pageSize, Sort.by(Sort.Direction.DESC, "id"));
+
+            Page<TransactionRecord> pagedResult = transactionRecordRepository.searchTransactions(
+                    institutionId, accountType, token, cardNo, eventType, stan, success, rrn, localDate, captureDate, pageable);
+
+            LoggerUtility.logInfo("paginatedTransactionRecordsByInstitution", "Transaction Record size is: " + pagedResult.getTotalElements());
+            response.setCode(ResponseCode.SUCCESSFUL);
+            response.setDescription("Records fetched successfully");
+            response.setData(pagedResult.getContent());
+        } catch (Exception ex) {
+            LoggerUtility.logError("paginatedTransactionRecordsByInstitution", "Exception occurred: " + ex);
+            response.setCode(ResponseCode.FAILED);
+            response.setDescription("An error occurred while fetching transactions.");
+        }
+        return response;
+    }
+
+
+    public Response getTransactionDetailsById(Long transactionId) {
+        Response response = new Response();
+        try {
+            Optional<TransactionRecord> transactionRecord = transactionRecordRepository.findById(transactionId);
+            if (transactionRecord.isPresent()) {
+                response.setCode(ResponseCode.SUCCESSFUL);
+                response.setDescription("Transaction record fetched successfully.");
+                response.setData(transactionRecord.get());
+            } else {
+                response.setCode(ResponseCode.ORIGINAL_NOT_FOUND);
+                response.setDescription("Transaction record not found.");
+            }
+        } catch (Exception ex) {
+            response.setCode(ResponseCode.FAILED);
+            response.setDescription("An error occurred while fetching the transaction record.");
+        }
+        return response;
+    }
+
+
+private void handleDateTimeFields(TransactionRequest transactionRequest) {
 
         if (transactionRequest.getLocalDate() != null && !transactionRequest.getLocalDate().isEmpty()) {
             DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssZ");
@@ -133,16 +228,26 @@ public class TransactionService {
         balanceDto.setCurrency(currency);
         balanceDto.setAmount(BigDecimal.valueOf(100000));
 
-        response.setResponseCode("0000");
-        response.setResponseMessage("success");
-        response.setAvailableBalance(balanceDto);
-        response.setLedgerBalance(balanceDto);
-        response.setSuccess(true);
-        response.setApprovalCode(approvalCode);
-        response.setApprovalAmount(approvalAmount);
+        // Set sessionId as the externalRefNo from the request
+        response.setSessionId(request.getExternalRefNo());
 
+        // Simulate success or failure based on mocked request currency
+        if (useMockResponse && currency != null && currency.length() >= 4)  {
+            response.setResponseCode("1812");
+            response.setResponseMessage("System Error: Error sending transaction to bank");
+            response.setSuccess(false);
+        } else {
+            response.setResponseCode("0000");
+            response.setResponseMessage("success");
+            response.setAvailableBalance(balanceDto);
+            response.setLedgerBalance(balanceDto);
+            response.setSuccess(true);
+            response.setApprovalCode(approvalCode);
+            response.setApprovalAmount(approvalAmount);
+        }
         return response;
     }
+
 
     private TransactionResponse validateProcessTransaction(TransactionRequest request) {
         if (request == null) {

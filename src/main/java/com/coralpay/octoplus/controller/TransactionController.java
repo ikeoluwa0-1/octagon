@@ -1,0 +1,69 @@
+package com.coralpay.octoplus.controller;
+
+import com.coralpay.octoplus.dto.response.Response;
+import com.coralpay.octoplus.enums.AccountType;
+import com.coralpay.octoplus.enums.EventType;
+import com.coralpay.octoplus.service.TransactionService;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import java.time.OffsetDateTime;
+
+@RequiredArgsConstructor
+@RestController
+@RequestMapping("/api")
+@Api(tags = "Transaction")
+public class TransactionController {
+    private final TransactionService transactionService;
+
+    @GetMapping(value = "/transactionlist")
+    @ApiOperation("Get all Transaction Records")
+    public ResponseEntity<?> listTransactionRecords(
+            @RequestParam(required = false) Long institutionId,
+            @RequestParam(required = false) AccountType accountType,
+            @RequestParam(required = false) String token,
+            @RequestParam(required = false) String cardNo,
+            @RequestParam(required = false) EventType eventType,
+            @RequestParam(required = false) String stan,
+            @RequestParam(required = false) Boolean success,
+            @RequestParam(required = false) String rrn,
+            @RequestParam(required = false) OffsetDateTime localDate,
+            @RequestParam(required = false) OffsetDateTime captureDate,
+            @RequestParam(defaultValue = "0") Integer page,
+            @RequestParam(defaultValue = "10") Integer pageSize) {
+
+        Response response = transactionService.paginatedTransactionRecords(
+                institutionId, accountType, token, cardNo, eventType, stan, success, rrn, localDate, captureDate, page, pageSize);
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @GetMapping(value = "/transactionlist/institutionId")
+    @ApiOperation("Get all Transaction Records by Institution ID")
+    public ResponseEntity<?> listTransactionRecordsByInstitution(
+            @RequestParam Long institutionId,
+            @RequestParam(required = false) AccountType accountType,
+            @RequestParam(required = false) String token,
+            @RequestParam(required = false) String cardNo,
+            @RequestParam(required = false) EventType eventType,
+            @RequestParam(required = false) String stan,
+            @RequestParam(required = false) Boolean success,
+            @RequestParam(required = false) String rrn,
+            @RequestParam(required = false) OffsetDateTime localDate,
+            @RequestParam(required = false) OffsetDateTime captureDate,
+            @RequestParam(defaultValue = "0") Integer page,
+            @RequestParam(defaultValue = "10") Integer pageSize) {
+
+        Response response = transactionService.paginatedTransactionRecordsByInstitution(
+                institutionId, accountType, token, cardNo, eventType, stan, success, rrn, localDate, captureDate, page, pageSize);
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @GetMapping(value = "/transaction/{transactionId}")
+    @ApiOperation("Get Transaction Details by ID")
+    public ResponseEntity<?> getTransactionDetails(@PathVariable("transactionId") Long transactionId) {
+        return ResponseEntity.ok(transactionService.getTransactionDetailsById(transactionId));
+    }
+}
