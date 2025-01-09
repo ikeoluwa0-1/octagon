@@ -7,6 +7,7 @@ import com.coralpay.octoplus.dto.response.Response;
 import com.coralpay.octoplus.dto.response.TransactionResponse;
 import com.coralpay.octoplus.enums.AccountType;
 import com.coralpay.octoplus.enums.EventType;
+import com.coralpay.octoplus.enums.Status;
 import com.coralpay.octoplus.model.FinancialInstitution;
 import com.coralpay.octoplus.model.TransactionRecord;
 import com.coralpay.octoplus.repository.TransactionRecordRepository;
@@ -54,8 +55,13 @@ public class TransactionService {
 
             // Retrieve the Financial Institution details using the BIN
             FinancialInstitution financialInstitution = financialInstitutionService.getFinancialInstitutionByBin(bin);
+            TransactionRecord existRrn = transactionRecordRepository.findByRrn(transactionRequest.getRrn()).orElse(null);
+            if(existRrn != null) {
+                return TransactionResponse.fromCodeAndDescription(ResponseCode.DUPLICATE_ENTITY, "Duplicate RRN");
+            }
 
             // Validate that the financial institution and its webhook URL exist
+            //seperate conditions
             if (financialInstitution == null || financialInstitution.getWebhookUrl() == null) {
                 LoggerUtility.logInfo("processTransaction", "Missing financial institution or webhook URL for BIN: " + bin);
                 return TransactionResponse.fromCodeAndDescription(
@@ -64,8 +70,8 @@ public class TransactionService {
 
             // Map the transaction request to a TransactionRecord entity
             TransactionRecord transaction = modelMapper.map(transactionRequest, TransactionRecord.class);
-            transaction.setExternalRefNo(transactionRequest.getExternalRefNo());
-            transaction.setFinancialInstitution(financialInstitution);
+            transaction.setInstitutionId(financialInstitution.getId());
+            transaction.setStatus(Status.PENDING);
 
             // Save the initial transaction record
             transactionRecordRepository.save(transaction);
@@ -74,16 +80,19 @@ public class TransactionService {
             String webhookUrl = financialInstitution.getWebhookUrl();
             TransactionResponse response = sendTransactionToBank(webhookUrl, transactionRequest);
 
-            // Update the transaction record where externalRefNo in the request matches sessionId in the response
-            transactionRecordRepository.findByExternalRefNo(transactionRequest.getExternalRefNo()).ifPresent(existingTransaction -> {
-                if (transactionRequest.getExternalRefNo().equals(response.getSessionId())) {
+            // Update the transaction record where RRN in the request matches the response
+            transactionRecordRepository.findByRrn(response.getRrn()).ifPresent(existingTransaction -> {
+                    if ("success".equalsIgnoreCase(response.getResponseMessage())) {
+                    existingTransaction.setStatus(Status.SUCCESS);
+                    } else {
+                    existingTransaction.setStatus(Status.FAILED);
+                    }
                     existingTransaction.setResponseCode(response.getResponseCode());
                     existingTransaction.setResponseMessage(response.getResponseMessage());
-                    existingTransaction.setSuccess(response.isSuccess());
-                    transactionRecordRepository.save(existingTransaction);
-                }
+//                    existingTransaction.setStatus(response.getStatus());
+                    existingTransaction.setStatus(response.isSuccess() ? Status.SUCCESS : Status.FAILED);
+                transactionRecordRepository.save(existingTransaction);
             });
-
             return response;
 
         } catch (Exception e) {
@@ -94,7 +103,7 @@ public class TransactionService {
     }
 
 
-    public Response paginatedTransactionRecords(Long institutionId, AccountType accountType, String token, String cardNo, EventType eventType, String stan, Boolean success, String rrn, OffsetDateTime localDate, OffsetDateTime captureDate, int page, int pageSize) {
+    public Response paginatedTransactionRecords(Long institutionId, AccountType accountType, String token, String cardNo, EventType eventType, String stan, Status status, String rrn, OffsetDateTime localDate, OffsetDateTime captureDate, int page, int pageSize) {
         Response response = new Response();
 
         LoggerUtility.logInfo("paginatedTransactionRecords", "Fetching Transaction Record list...");
@@ -102,7 +111,7 @@ public class TransactionService {
             Pageable pageable = PageRequest.of(page, pageSize, Sort.by(Sort.Direction.DESC, "id"));
 
             Page<TransactionRecord> pagedResult = transactionRecordRepository.searchTransactions(
-                  institutionId, accountType, token, cardNo, eventType, stan, success, rrn, localDate, captureDate, pageable);
+                  institutionId, accountType, token, cardNo, eventType, stan, status, rrn, localDate, captureDate, pageable);
 
             LoggerUtility.logInfo("paginatedTransactionRecords", "Transaction Record size is: " + pagedResult.getTotalElements());
             response.setCode(ResponseCode.SUCCESSFUL);
@@ -116,7 +125,7 @@ public class TransactionService {
         return response;
     }
 
-    public Response paginatedTransactionRecordsByInstitution(Long institutionId, AccountType accountType, String token, String cardNo, EventType eventType, String stan, Boolean success, String rrn, OffsetDateTime localDate, OffsetDateTime captureDate, int page, int pageSize) {
+    public Response paginatedTransactionRecordsByInstitution(Long institutionId, AccountType accountType, String token, String cardNo, EventType eventType, String stan, Status status, String rrn, OffsetDateTime localDate, OffsetDateTime captureDate, int page, int pageSize) {
         Response response = new Response();
 
         if (institutionId == null) {
@@ -129,7 +138,7 @@ public class TransactionService {
             Pageable pageable = PageRequest.of(page, pageSize, Sort.by(Sort.Direction.DESC, "id"));
 
             Page<TransactionRecord> pagedResult = transactionRecordRepository.searchTransactions(
-                    institutionId, accountType, token, cardNo, eventType, stan, success, rrn, localDate, captureDate, pageable);
+                    institutionId, accountType, token, cardNo, eventType, stan, status, rrn, localDate, captureDate, pageable);
 
             LoggerUtility.logInfo("paginatedTransactionRecordsByInstitution", "Transaction Record size is: " + pagedResult.getTotalElements());
             response.setCode(ResponseCode.SUCCESSFUL);
@@ -215,7 +224,6 @@ private void handleDateTimeFields(TransactionRequest transactionRequest) {
         }
     }
 
-
     private TransactionResponse sendTransactionToBankMock(TransactionRequest request) {
         TransactionResponse response = new TransactionResponse();
 
@@ -228,14 +236,13 @@ private void handleDateTimeFields(TransactionRequest transactionRequest) {
         balanceDto.setCurrency(currency);
         balanceDto.setAmount(BigDecimal.valueOf(100000));
 
-        // Set sessionId as the externalRefNo from the request
-        response.setSessionId(request.getExternalRefNo());
+        response.setRrn(request.getRrn());
 
-        // Simulate success or failure based on mocked request currency
-        if (useMockResponse && currency != null && currency.length() >= 4)  {
-            response.setResponseCode("1812");
-            response.setResponseMessage("System Error: Error sending transaction to bank");
-            response.setSuccess(false);
+        // Simulate success or failure based on request amount
+        if (useMockResponse && requestAmount != null && requestAmount.compareTo(BigDecimal.valueOf(50000)) > 0) {
+                response.setResponseCode("1817");
+                response.setResponseMessage("Transaction failed: Usage Limit Reached");
+                response.setSuccess(false);
         } else {
             response.setResponseCode("0000");
             response.setResponseMessage("success");

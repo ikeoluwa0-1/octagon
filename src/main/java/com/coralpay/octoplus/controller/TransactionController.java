@@ -3,6 +3,7 @@ package com.coralpay.octoplus.controller;
 import com.coralpay.octoplus.dto.response.Response;
 import com.coralpay.octoplus.enums.AccountType;
 import com.coralpay.octoplus.enums.EventType;
+import com.coralpay.octoplus.enums.Status;
 import com.coralpay.octoplus.service.TransactionService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -28,7 +29,7 @@ public class TransactionController {
             @RequestParam(required = false) String cardNo,
             @RequestParam(required = false) EventType eventType,
             @RequestParam(required = false) String stan,
-            @RequestParam(required = false) Boolean success,
+            @RequestParam(required = false) Status status,
             @RequestParam(required = false) String rrn,
             @RequestParam(required = false) OffsetDateTime localDate,
             @RequestParam(required = false) OffsetDateTime captureDate,
@@ -36,7 +37,7 @@ public class TransactionController {
             @RequestParam(defaultValue = "10") Integer pageSize) {
 
         Response response = transactionService.paginatedTransactionRecords(
-                institutionId, accountType, token, cardNo, eventType, stan, success, rrn, localDate, captureDate, page, pageSize);
+                institutionId, accountType, token, cardNo, eventType, stan, status, rrn, localDate, captureDate, page, pageSize);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
@@ -49,7 +50,7 @@ public class TransactionController {
             @RequestParam(required = false) String cardNo,
             @RequestParam(required = false) EventType eventType,
             @RequestParam(required = false) String stan,
-            @RequestParam(required = false) Boolean success,
+            @RequestParam(required = false) Status status,
             @RequestParam(required = false) String rrn,
             @RequestParam(required = false) OffsetDateTime localDate,
             @RequestParam(required = false) OffsetDateTime captureDate,
@@ -57,7 +58,7 @@ public class TransactionController {
             @RequestParam(defaultValue = "10") Integer pageSize) {
 
         Response response = transactionService.paginatedTransactionRecordsByInstitution(
-                institutionId, accountType, token, cardNo, eventType, stan, success, rrn, localDate, captureDate, page, pageSize);
+                institutionId, accountType, token, cardNo, eventType, stan, status, rrn, localDate, captureDate, page, pageSize);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 

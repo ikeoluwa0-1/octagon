@@ -89,6 +89,4 @@ public class Utility {
         LocalDateTime newDateTime = currentDateTime.plusMinutes(5);
         return newDateTime;
     }
-
-
 }

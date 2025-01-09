@@ -19,8 +19,9 @@ public class TransactionResponse {
         private BalanceDto availableBalance;
         private BalanceDto ledgerBalance;
         private boolean success;
+        private String status;
         private String approvalCode;
-        private String sessionId;
+        private String rrn;
         private BigDecimal approvalAmount;
 
         public static TransactionResponse fromCodeAndDescription(String code, String description) {
