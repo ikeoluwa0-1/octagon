@@ -2,6 +2,8 @@ package com.coralpay.octoplus.model;
 
 import com.coralpay.octoplus.enums.AccountType;
 import com.coralpay.octoplus.enums.EventType;
+import com.coralpay.octoplus.enums.Status;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.*;
 
 import javax.persistence.*;
@@ -27,7 +29,10 @@ public class TransactionRecord {
     private String token;
     private String cardNo;
     private String stan;
+
+    @Column(unique = true, nullable = false)
     private String rrn;
+
     private BigDecimal transactionAmount;
     private String transactionCurrency;
     private BigDecimal reconciliationAmount;
@@ -38,6 +43,11 @@ public class TransactionRecord {
     private String cashbackBillingCurrency;
     private String responseCode;
     private boolean forcePost;
+
+    @Enumerated(EnumType.STRING)
+    private Status status;
+
+    private String responseMessage;
 
     @Enumerated(EnumType.STRING)
     private AccountType accountType;
@@ -57,4 +67,6 @@ public class TransactionRecord {
 
     @Embedded
     private Acceptor acceptor;
+
+    private Long institutionId;
 }

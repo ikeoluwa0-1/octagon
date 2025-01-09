@@ -1,10 +1,8 @@
 package com.coralpay.octoplus.model;
 
-
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.*;
-
 import javax.persistence.Column;
 import javax.persistence.Entity;
 import javax.persistence.Table;
@@ -24,6 +22,7 @@ public class FinancialInstitution extends CoreEntity{
     private String bin; // BIN (first 6–8 digits of the card number)
     @Column(nullable = false)
     private String name; // Name of the institution
+    @Column(nullable = false)
     private String institutionCode;
     private String country;
     private String contactName;

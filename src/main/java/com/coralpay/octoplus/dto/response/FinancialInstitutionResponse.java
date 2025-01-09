@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 
+import javax.persistence.Column;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -22,6 +23,7 @@ public class FinancialInstitutionResponse {
         private Long id;
         private String bin; // BIN (first 6–8 digits of the card number)
         private String name; // Name of the institution
+        @Column(nullable = false)
         private String institutionCode; // Code of the institution
         private String country;
         private String contactName;

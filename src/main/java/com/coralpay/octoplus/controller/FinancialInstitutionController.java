@@ -68,11 +68,4 @@ public class FinancialInstitutionController {
         FinancialInstitutionResponse response = financialInstitutionService.toggleInstitutionStatus(toggleStatusRequest);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
-
-
-
-
-
-
-
 }

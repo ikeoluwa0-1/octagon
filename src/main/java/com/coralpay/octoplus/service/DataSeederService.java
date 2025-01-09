@@ -320,6 +320,7 @@ public class DataSeederService {
 
         FinancialInstitution financialInstitution = new FinancialInstitution();
         financialInstitution.setBin("00000000");
+        financialInstitution.setInstitutionCode("INST/CP");
         financialInstitution.setName("CORALPAY");
         financialInstitution.setCountry("NIGERIA");
         financialInstitution.setIsActive(true);
