@@ -3,12 +3,11 @@ package com.coralpay.octoplus.model;
 import com.coralpay.octoplus.enums.AccountType;
 import com.coralpay.octoplus.enums.EventType;
 import com.coralpay.octoplus.enums.Status;
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.*;
 
 import javax.persistence.*;
 import java.math.BigDecimal;
-import java.time.OffsetDateTime;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Builder
@@ -24,8 +23,9 @@ public class TransactionRecord {
     private Long id;
     private Long jcardId;
     private String groupId;
-    private OffsetDateTime localDate;
-    private OffsetDateTime captureDate;
+    private LocalDateTime localDate;
+    private LocalDateTime captureDate;
+    private LocalDateTime createdAt;
     private String token;
     private String cardNo;
     private String stan;

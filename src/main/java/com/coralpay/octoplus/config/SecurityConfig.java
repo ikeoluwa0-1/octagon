@@ -77,7 +77,7 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
                         "/api/user/forgetpassword",
                         "/api/user/resendotp",
                         "/api/user/resetPassword"
-                ).permitAll()
+                        ).permitAll()
                 .anyRequest().authenticated();
 
         // Add custom JWT filter

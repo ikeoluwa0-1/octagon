@@ -8,12 +8,15 @@ import com.coralpay.octoplus.dto.response.TransactionResponse;
 import com.coralpay.octoplus.enums.AccountType;
 import com.coralpay.octoplus.enums.EventType;
 import com.coralpay.octoplus.enums.Status;
+import com.coralpay.octoplus.model.Acceptor;
 import com.coralpay.octoplus.model.FinancialInstitution;
 import com.coralpay.octoplus.model.TransactionRecord;
 import com.coralpay.octoplus.repository.TransactionRecordRepository;
+import com.coralpay.octoplus.util.DbUtil;
 import com.coralpay.octoplus.util.LoggerUtility;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import org.modelmapper.Converter;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
@@ -24,9 +27,15 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
+import javax.persistence.EntityManager;
+import javax.persistence.PersistenceContext;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 
@@ -38,6 +47,9 @@ public class TransactionService {
     private final RestTemplate restTemplate;
     private final TransactionRecordRepository transactionRecordRepository;
     private final ModelMapper modelMapper;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     @Value("${use.mocked.response}")
     private boolean useMockResponse;
@@ -68,19 +80,34 @@ public class TransactionService {
                         ResponseCode.GENERAL_ERROR, "Missing financial institution or webhook URL for BIN: " + bin);
             }
 
-            // Map the transaction request to a TransactionRecord entity
+            ModelMapper modelMapper = new ModelMapper();
+            Converter<String, LocalDateTime> stringToLocalDateTimeConverter = ctx -> {
+                if (ctx.getSource() == null) return null;
+                try {
+                    return LocalDateTime.parse(ctx.getSource());
+                } catch (DateTimeParseException e) {
+                    LoggerUtility.logError("processTransaction", "Invalid date format: " + ctx.getSource());
+                    throw new IllegalArgumentException("Invalid date format: " + ctx.getSource(), e);
+                }
+            };
+
+            modelMapper.typeMap(TransactionRequest.class, TransactionRecord.class).addMappings(mapper -> {
+                mapper.using(stringToLocalDateTimeConverter).map(TransactionRequest::getLocalDate, TransactionRecord::setLocalDate);
+                mapper.using(stringToLocalDateTimeConverter).map(TransactionRequest::getCaptureDate, TransactionRecord::setCaptureDate);
+            });
+
+
             TransactionRecord transaction = modelMapper.map(transactionRequest, TransactionRecord.class);
+            transaction.setJcardId(transactionRequest.getId());
             transaction.setInstitutionId(financialInstitution.getId());
             transaction.setStatus(Status.PENDING);
+            transaction.setCreatedAt(LocalDateTime.now());
 
-            // Save the initial transaction record
             transactionRecordRepository.save(transaction);
 
-            // Send transaction to the bank via webhook url
             String webhookUrl = financialInstitution.getWebhookUrl();
             TransactionResponse response = sendTransactionToBank(webhookUrl, transactionRequest);
 
-            // Update the transaction record where RRN in the request matches the response
             transactionRecordRepository.findByRrn(response.getRrn()).ifPresent(existingTransaction -> {
                     if ("success".equalsIgnoreCase(response.getResponseMessage())) {
                     existingTransaction.setStatus(Status.SUCCESS);
@@ -89,7 +116,6 @@ public class TransactionService {
                     }
                     existingTransaction.setResponseCode(response.getResponseCode());
                     existingTransaction.setResponseMessage(response.getResponseMessage());
-//                    existingTransaction.setStatus(response.getStatus());
                     existingTransaction.setStatus(response.isSuccess() ? Status.SUCCESS : Status.FAILED);
                 transactionRecordRepository.save(existingTransaction);
             });
@@ -173,22 +199,92 @@ public class TransactionService {
     }
 
 
-private void handleDateTimeFields(TransactionRequest transactionRequest) {
+    public List<TransactionRecord> getFilteredTransactionRecords(Long institutionId, String accountType, String token,
+                                                                 String cardNo, String eventType, String stan,
+                                                                 String status, String rrn, LocalDateTime startDate,
+                                                                 LocalDateTime endDate, int offset, int pageSize) {
+
+        List<Object[]> rows = transactionRecordRepository.getFilteredTransactionRecords(
+                institutionId, accountType, token, cardNo, eventType, stan, status, rrn,
+                startDate, endDate, offset, pageSize);
+
+        List<TransactionRecord> results = new ArrayList<>();
+
+        for (Object[] row : rows) {
+            TransactionRecord record = new TransactionRecord();
+
+            record.setId(DbUtil.toLong(row[0]));
+            record.setJcardId(DbUtil.toLong(row[1]));
+            record.setGroupId(DbUtil.toString(row[2]));
+            record.setInstitutionId(DbUtil.toLong(row[3]));
+
+            String accountTypeString = DbUtil.toString(row[4]);
+            record.setAccountType(accountTypeString != null ? AccountType.valueOf(accountTypeString) : AccountType.UNKNOWN);
+
+            record.setToken(DbUtil.toString(row[5]));
+            record.setCardNo(DbUtil.toString(row[6]));
+            record.setStan(DbUtil.toString(row[7]));
+            record.setRrn(DbUtil.toString(row[8]));
+            record.setTransactionAmount(DbUtil.toBigDecimal(row[9]));
+            record.setTransactionCurrency(DbUtil.toString(row[10]));
+            record.setReconciliationAmount(DbUtil.toBigDecimal(row[11]));
+            record.setReconciliationCurrency(DbUtil.toString(row[12]));
+            record.setCardholderBillingAmount(DbUtil.toBigDecimal(row[13]));
+            record.setCardholderBillingCurrency(DbUtil.toString(row[14]));
+            record.setCashbackBillingAmount(DbUtil.toBigDecimal(row[15]));
+            record.setCashbackBillingCurrency(DbUtil.toString(row[16]));
+            record.setResponseCode(DbUtil.toString(row[17]));
+            record.setForcePost(DbUtil.toBoolean(row[18]));
+
+            String statusString = DbUtil.toString(row[19]);
+            record.setStatus(statusString != null ? Status.valueOf(statusString) : Status.UNKNOWN);
+
+            record.setResponseMessage(DbUtil.toString(row[20]));
+
+            String eventTypeString = DbUtil.toString(row[21]);
+            record.setEventType(eventTypeString != null ? EventType.valueOf(eventTypeString) : EventType.UNKNOWN);
+
+            record.setSourceAccount(DbUtil.toString(row[22]));
+            record.setDestinationAccount(DbUtil.toString(row[23]));
+
+            Acceptor acceptor = new Acceptor();
+            acceptor.setName(DbUtil.toString(row[24]));
+            acceptor.setAddress(DbUtil.toString(row[25]));
+            acceptor.setPostalCode(DbUtil.toString(row[26]));
+            acceptor.setCity(DbUtil.toString(row[27]));
+            acceptor.setState(DbUtil.toString(row[28]));
+            acceptor.setCountry(DbUtil.toString(row[29]));
+            acceptor.setMid(DbUtil.toString(row[30]));
+            acceptor.setTid(DbUtil.toString(row[31]));
+            record.setAcceptor(acceptor);
+
+            record.setLocalDate(DbUtil.toLocalDateTime(row[32]));
+            record.setCaptureDate(DbUtil.toLocalDateTime(row[33]));
+            record.setCreatedAt(DbUtil.toLocalDateTime(row[34]));
+
+            results.add(record);
+        }
+        return results;
+    }
+
+    private void handleDateTimeFields(TransactionRequest transactionRequest) {
 
         if (transactionRequest.getLocalDate() != null && !transactionRequest.getLocalDate().isEmpty()) {
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssZ");
-            OffsetDateTime parsedLocalDateTime = OffsetDateTime.parse(transactionRequest.getLocalDate(), formatter);
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+            LocalDateTime parsedLocalDateTime = LocalDateTime.parse(transactionRequest.getLocalDate(), formatter);
             transactionRequest.setLocalDate(parsedLocalDateTime.toString());
         } else {
-            transactionRequest.setLocalDate(OffsetDateTime.now().toString());
+            transactionRequest.setLocalDate(LocalDateTime.now().toString());
         }
 
         if (transactionRequest.getCaptureDate() != null && !transactionRequest.getCaptureDate().isEmpty()) {
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssZ");
-            OffsetDateTime parsedCaptureDateTime = OffsetDateTime.parse(transactionRequest.getCaptureDate(), formatter);
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+            LocalDateTime parsedCaptureDateTime = LocalDateTime.parse(transactionRequest.getCaptureDate(), formatter);
             transactionRequest.setCaptureDate(parsedCaptureDateTime.toString());
         } else {
-            transactionRequest.setCaptureDate(OffsetDateTime.now().toString());
+            transactionRequest.setCaptureDate(LocalDateTime.now().toString());
         }
     }
 

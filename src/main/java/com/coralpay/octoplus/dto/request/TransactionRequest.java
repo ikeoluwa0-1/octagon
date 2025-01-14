@@ -14,7 +14,7 @@ import java.util.List;
 @NoArgsConstructor
 public class TransactionRequest {
     private Long id;
-    private Long groupId;
+    private String groupId;
     private String localDate;
     private String captureDate;
     private String token;

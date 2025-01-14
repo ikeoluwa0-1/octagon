@@ -4,14 +4,21 @@ import com.coralpay.octoplus.dto.response.Response;
 import com.coralpay.octoplus.enums.AccountType;
 import com.coralpay.octoplus.enums.EventType;
 import com.coralpay.octoplus.enums.Status;
+import com.coralpay.octoplus.model.TransactionRecord;
+import com.coralpay.octoplus.service.TransactionRecordsDownloadService;
 import com.coralpay.octoplus.service.TransactionService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.ModelAndView;
+
+import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
+import java.util.List;
 
 @RequiredArgsConstructor
 @RestController
@@ -67,4 +74,30 @@ public class TransactionController {
     public ResponseEntity<?> getTransactionDetails(@PathVariable("transactionId") Long transactionId) {
         return ResponseEntity.ok(transactionService.getTransactionDetailsById(transactionId));
     }
+
+    @GetMapping("/transactiondownload")
+    @ApiOperation("Download Transaction Record")
+    public ModelAndView downloadTransactionRecords(
+            @RequestParam(required = false) Long institutionId,
+            @RequestParam(required = false) String accountType,
+            @RequestParam(required = false) String token,
+            @RequestParam(required = false) String cardNo,
+            @RequestParam(required = false) String eventType,
+            @RequestParam(required = false) String stan,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String rrn,
+            @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime startDate,
+            @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime endDate,
+            @RequestParam(defaultValue = "0") int offset,
+            @RequestParam(defaultValue = "10") int pageSize) {
+
+        List<TransactionRecord> transactionRecords = transactionService.getFilteredTransactionRecords(
+                institutionId, accountType, token, cardNo, eventType, stan, status, rrn, startDate, endDate, offset, pageSize);
+
+        ModelAndView modelAndView = new ModelAndView(new TransactionRecordsDownloadService());
+        modelAndView.addObject("list", transactionRecords);
+
+        return modelAndView;
+    }
+
 }

@@ -18,6 +18,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import com.coralpay.octoplus.util.Utility;
+
 
 import java.io.IOException;
 import java.time.LocalDateTime;
@@ -35,7 +37,6 @@ public class ApprovalRequestService {
     private final ModelMapper modelMapper;
 
 
-
     public ApprovalResponseDto approveRequest(ApprovalRequestDto approvalRequestDto) {
         User user = customUserDetailsService.getLoggedInUsername();
         String authorizer = user.getUsername();
@@ -47,6 +48,12 @@ public class ApprovalRequestService {
 
         if (approvalRequest.getStatus() != ApprovalStatus.PENDING) {
             return ApprovalResponseDto.fromCodeAndDescription(ResponseCode.REQUESTED_FUNCTION_NOT_SUPPORTED, "Request is not pending approval.");
+        }
+
+        if (authorizer.equals(approvalRequest.getInitiator()) && !user.hasRole("SUPER_ADMIN")) {
+            return ApprovalResponseDto.fromCodeAndDescription(
+                    ResponseCode.UNAUTHORIZED, "You cannot approve a request you initiated."
+            );
         }
 
         try {
@@ -183,20 +190,22 @@ public class ApprovalRequestService {
 
         try {
             ApprovalRequest approvalRequest = approvalRequestRepository.findApprovalRequestById(requestId);
-            LoggerUtility.logInfo("findApprovalRequest", "Approval Request details: " + approvalRequest);
+            String maskedPayload = Utility.maskPassword(approvalRequest.getRequestPayload());
+            LoggerUtility.logInfo("findApprovalRequest", "Approval Request details: " + maskedPayload);
+
+            approvalRequest.setRequestPayload(maskedPayload);
             getResponse(approvalResponseDto, approvalRequest);
+
             approvalResponseDto.setResponseCode(ResponseCode.SUCCESSFUL);
             approvalResponseDto.setResponseMessage("Successful");
         } catch (Exception e) {
             LoggerUtility.logInfo("findApprovalRequest", "Error encountered while trying to get Approval Request: " + e.getMessage());
             e.printStackTrace();
             approvalResponseDto = ApprovalResponseDto.fromCodeAndDescription(ResponseCode.FAILED, "Unable to get Approval Request");
-
         }
 
         LoggerUtility.logInfo("findApprovalRequest", "Approval Request: " + approvalResponseDto);
         return approvalResponseDto;
-
     }
 
     public Response paginatedApprovalRequest(ApprovalRequestType requestType, String initiator, String authorizer,
@@ -227,5 +236,4 @@ public class ApprovalRequestService {
         getResponse(response, ApprovalResponseDto);
         return response;
     }
-
 }

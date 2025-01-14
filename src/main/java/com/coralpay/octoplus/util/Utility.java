@@ -1,6 +1,9 @@
 package com.coralpay.octoplus.util;
 
 import com.coralpay.octoplus.exception.IllegalArgumentException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.springframework.stereotype.Component;
 
 import java.security.SecureRandom;
@@ -88,5 +91,22 @@ public class Utility {
         // Add 10 minutes to the current date and time
         LocalDateTime newDateTime = currentDateTime.plusMinutes(5);
         return newDateTime;
+    }
+
+    public static String maskPassword(String payload) {
+        if (payload == null || payload.isEmpty()) {
+            return payload;
+        }
+        try {
+            ObjectMapper objectMapper = new ObjectMapper();
+            JsonNode rootNode = objectMapper.readTree(payload);
+            if (rootNode.has("password")) {
+                ((ObjectNode) rootNode).put("password", "******");
+            }
+            return objectMapper.writeValueAsString(rootNode);
+        } catch (Exception e) {
+            LoggerUtility.logError("maskPassword", "Error masking password: " + e.getMessage());
+            return payload;
+        }
     }
 }

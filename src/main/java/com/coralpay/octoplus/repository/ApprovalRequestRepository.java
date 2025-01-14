@@ -1,6 +1,5 @@
 package com.coralpay.octoplus.repository;
 
-
 import com.coralpay.octoplus.enums.ApprovalRequestType;
 import com.coralpay.octoplus.enums.ApprovalStatus;
 import com.coralpay.octoplus.model.ApprovalRequest;
@@ -34,5 +33,4 @@ public interface ApprovalRequestRepository extends JpaRepository<ApprovalRequest
                                                 @Param("startDate") LocalDateTime startDate,
                                                 @Param("endDate") LocalDateTime endDate,
                                                 Pageable pageable);
-
 }
