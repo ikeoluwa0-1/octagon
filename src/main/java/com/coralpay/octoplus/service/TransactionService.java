@@ -16,7 +16,6 @@ import com.coralpay.octoplus.util.DbUtil;
 import com.coralpay.octoplus.util.LoggerUtility;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
-import org.apache.tomcat.jni.Local;
 import org.modelmapper.Converter;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Value;
@@ -270,22 +269,31 @@ public class TransactionService {
 
     private void handleDateTimeFields(TransactionRequest transactionRequest) {
 
-        if (transactionRequest.getLocalDate() != null && !transactionRequest.getLocalDate().isEmpty()) {
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+        DateTimeFormatter isoFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssZ");
+        DateTimeFormatter localFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
-            LocalDateTime parsedLocalDateTime = LocalDateTime.parse(transactionRequest.getLocalDate(), formatter);
-            transactionRequest.setLocalDate(parsedLocalDateTime.toString());
+        if (transactionRequest.getLocalDate() != null && !transactionRequest.getLocalDate().isEmpty()) {
+            transactionRequest.setLocalDate(parseDate(transactionRequest.getLocalDate(), isoFormatter, localFormatter));
         } else {
             transactionRequest.setLocalDate(LocalDateTime.now().toString());
         }
 
         if (transactionRequest.getCaptureDate() != null && !transactionRequest.getCaptureDate().isEmpty()) {
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-
-            LocalDateTime parsedCaptureDateTime = LocalDateTime.parse(transactionRequest.getCaptureDate(), formatter);
-            transactionRequest.setCaptureDate(parsedCaptureDateTime.toString());
+            transactionRequest.setCaptureDate(parseDate(transactionRequest.getCaptureDate(), isoFormatter, localFormatter));
         } else {
             transactionRequest.setCaptureDate(LocalDateTime.now().toString());
+        }
+    }
+
+    private String parseDate(String dateStr, DateTimeFormatter isoFormatter, DateTimeFormatter localFormatter) {
+        try {
+            return OffsetDateTime.parse(dateStr, isoFormatter).toLocalDateTime().toString();
+        } catch (DateTimeParseException e1) {
+            try {
+                return LocalDateTime.parse(dateStr, localFormatter).toString();
+            } catch (DateTimeParseException e2) {
+                throw new IllegalArgumentException("Invalid date format: " + dateStr, e2);
+            }
         }
     }
 
