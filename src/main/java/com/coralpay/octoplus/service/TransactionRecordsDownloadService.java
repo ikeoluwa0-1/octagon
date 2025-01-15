@@ -42,6 +42,7 @@ public class TransactionRecordsDownloadService extends AbstractXlsView {
                         LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss")) + ".xls\"");
 
         CellStyle headerStyle = createHeaderStyle(workbook);
+        DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
         int serialNumber = 0;
         int sheetNumber = 1;
@@ -91,10 +92,9 @@ public class TransactionRecordsDownloadService extends AbstractXlsView {
                 addCellValue(row, 31, acceptor.getMid());
                 addCellValue(row, 32, acceptor.getTid());
             }
-
-            addCellValue(row, 33, transactionRecord.getLocalDate() != null ? transactionRecord.getLocalDate().toString() : "");
-            addCellValue(row, 34, transactionRecord.getCaptureDate() != null ? transactionRecord.getCaptureDate().toString() : "");
-            addCellValue(row, 35, transactionRecord.getCreatedAt() != null ? transactionRecord.getCreatedAt().toString() : "");
+            addCellValue(row, 33, transactionRecord.getLocalDate() != null ? transactionRecord.getLocalDate().format(dateFormatter) : "");
+            addCellValue(row, 34, transactionRecord.getCaptureDate() != null ? transactionRecord.getCaptureDate().format(dateFormatter) : "");
+            addCellValue(row, 35, transactionRecord.getCreatedAt() != null ? transactionRecord.getCreatedAt().format(dateFormatter) : "");
         }
 
         autoSizeColumns(sheet);
