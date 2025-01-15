@@ -237,7 +237,7 @@ public class TransactionService {
             record.setForcePost(DbUtil.toBoolean(row[18]));
 
             String statusString = DbUtil.toString(row[19]);
-            record.setStatus(statusString != null ? Status.valueOf(statusString) : Status.UNKNOWN);
+            record.setStatus(statusString != null ? Status.valueOf(statusString) : Status.PENDING);
 
             record.setResponseMessage(DbUtil.toString(row[20]));
 

@@ -12,7 +12,6 @@ import com.coralpay.octoplus.repository.ApprovalRequestRepository;
 import com.coralpay.octoplus.util.LoggerUtility;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
-import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -34,7 +33,6 @@ public class ApprovalRequestService {
     private final RoleService roleService;
     private final PermissionService permissionService;
     private final UserService userService;
-    private final ModelMapper modelMapper;
 
 
     public ApprovalResponseDto approveRequest(ApprovalRequestDto approvalRequestDto) {
@@ -50,8 +48,8 @@ public class ApprovalRequestService {
             return ApprovalResponseDto.fromCodeAndDescription(ResponseCode.REQUESTED_FUNCTION_NOT_SUPPORTED, "Request is not pending approval.");
         }
 
-        if (authorizer.equals(approvalRequest.getInitiator()) && !user.hasRole("SUPER_ADMIN")) {
-            return ApprovalResponseDto.fromCodeAndDescription(
+        if (authorizer.equals(approvalRequest.getInitiator()) && !userService.hasRole(user, "SUPER_ADMIN")) {
+                return ApprovalResponseDto.fromCodeAndDescription(
                     ResponseCode.UNAUTHORIZED, "You cannot approve a request you initiated."
             );
         }

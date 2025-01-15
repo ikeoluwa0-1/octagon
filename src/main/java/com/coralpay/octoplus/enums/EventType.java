@@ -45,6 +45,7 @@ public enum EventType {
          * @param code
          * @return EventType
          */
+
         public static EventType getEventTypeFromCode(String code) {
                 for (EventType eventType : EventType.values()) {
                         if (eventType.code.equals(code)) {
