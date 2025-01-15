@@ -16,6 +16,7 @@ import com.coralpay.octoplus.util.DbUtil;
 import com.coralpay.octoplus.util.LoggerUtility;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import org.apache.tomcat.jni.Local;
 import org.modelmapper.Converter;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Value;
@@ -129,7 +130,7 @@ public class TransactionService {
     }
 
 
-    public Response paginatedTransactionRecords(Long institutionId, AccountType accountType, String token, String cardNo, EventType eventType, String stan, Status status, String rrn, OffsetDateTime localDate, OffsetDateTime captureDate, int page, int pageSize) {
+    public Response paginatedTransactionRecords(Long institutionId, AccountType accountType, String token, String cardNo, EventType eventType, String stan, Status status, String rrn, LocalDateTime startDate, LocalDateTime endDate, int page, int pageSize) {
         Response response = new Response();
 
         LoggerUtility.logInfo("paginatedTransactionRecords", "Fetching Transaction Record list...");
@@ -137,7 +138,7 @@ public class TransactionService {
             Pageable pageable = PageRequest.of(page, pageSize, Sort.by(Sort.Direction.DESC, "id"));
 
             Page<TransactionRecord> pagedResult = transactionRecordRepository.searchTransactions(
-                  institutionId, accountType, token, cardNo, eventType, stan, status, rrn, localDate, captureDate, pageable);
+                  institutionId, accountType, token, cardNo, eventType, stan, status, rrn, startDate, endDate, pageable);
 
             LoggerUtility.logInfo("paginatedTransactionRecords", "Transaction Record size is: " + pagedResult.getTotalElements());
             response.setCode(ResponseCode.SUCCESSFUL);
@@ -151,7 +152,7 @@ public class TransactionService {
         return response;
     }
 
-    public Response paginatedTransactionRecordsByInstitution(Long institutionId, AccountType accountType, String token, String cardNo, EventType eventType, String stan, Status status, String rrn, OffsetDateTime localDate, OffsetDateTime captureDate, int page, int pageSize) {
+    public Response paginatedTransactionRecordsByInstitution(Long institutionId, AccountType accountType, String token, String cardNo, EventType eventType, String stan, Status status, String rrn, LocalDateTime startDate, LocalDateTime endDate, int page, int pageSize) {
         Response response = new Response();
 
         if (institutionId == null) {
@@ -164,7 +165,7 @@ public class TransactionService {
             Pageable pageable = PageRequest.of(page, pageSize, Sort.by(Sort.Direction.DESC, "id"));
 
             Page<TransactionRecord> pagedResult = transactionRecordRepository.searchTransactions(
-                    institutionId, accountType, token, cardNo, eventType, stan, status, rrn, localDate, captureDate, pageable);
+                    institutionId, accountType, token, cardNo, eventType, stan, status, rrn, startDate, endDate, pageable);
 
             LoggerUtility.logInfo("paginatedTransactionRecordsByInstitution", "Transaction Record size is: " + pagedResult.getTotalElements());
             response.setCode(ResponseCode.SUCCESSFUL);

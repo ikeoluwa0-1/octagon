@@ -17,7 +17,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.ModelAndView;
 
 import java.time.LocalDateTime;
-import java.time.OffsetDateTime;
 import java.util.List;
 
 @RequiredArgsConstructor
@@ -38,13 +37,13 @@ public class TransactionController {
             @RequestParam(required = false) String stan,
             @RequestParam(required = false) Status status,
             @RequestParam(required = false) String rrn,
-            @RequestParam(required = false) OffsetDateTime localDate,
-            @RequestParam(required = false) OffsetDateTime captureDate,
+            @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime startDate,
+            @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime endDate,
             @RequestParam(defaultValue = "0") Integer page,
             @RequestParam(defaultValue = "10") Integer pageSize) {
 
         Response response = transactionService.paginatedTransactionRecords(
-                institutionId, accountType, token, cardNo, eventType, stan, status, rrn, localDate, captureDate, page, pageSize);
+                institutionId, accountType, token, cardNo, eventType, stan, status, rrn, startDate, endDate, page, pageSize);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
@@ -59,13 +58,13 @@ public class TransactionController {
             @RequestParam(required = false) String stan,
             @RequestParam(required = false) Status status,
             @RequestParam(required = false) String rrn,
-            @RequestParam(required = false) OffsetDateTime localDate,
-            @RequestParam(required = false) OffsetDateTime captureDate,
+            @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime startDate,
+            @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime endDate,
             @RequestParam(defaultValue = "0") Integer page,
             @RequestParam(defaultValue = "10") Integer pageSize) {
 
         Response response = transactionService.paginatedTransactionRecordsByInstitution(
-                institutionId, accountType, token, cardNo, eventType, stan, status, rrn, localDate, captureDate, page, pageSize);
+                institutionId, accountType, token, cardNo, eventType, stan, status, rrn, startDate, endDate, page, pageSize);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 

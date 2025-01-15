@@ -12,7 +12,6 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
-import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -26,10 +25,10 @@ public interface TransactionRecordRepository extends JpaRepository<TransactionRe
             "AND (:cardNo IS NULL OR t.cardNo = :cardNo) " +
             "AND (:eventType IS NULL OR t.eventType = :eventType) " +
             "AND (:stan IS NULL OR t.stan = :stan) " +
-            "AND (:success IS NULL OR t.status = :status) " +
+            "AND (:status IS NULL OR t.status = :status) " +
             "AND (:rrn IS NULL OR t.rrn = :rrn) " +
-            "AND (:localDate IS NULL OR t.localDate = :localDate) " +
-            "AND (:captureDate IS NULL OR t.captureDate = :captureDate)")
+            "AND (:startDate IS NULL OR t.createdAt >= :startDate) " +
+            "AND (:endDate IS NULL OR t.createdAt <= :endDate)")
     Page<TransactionRecord> searchTransactions(
             @Param("institutionId") Long institutionId,
             @Param("accountType") AccountType accountType,
@@ -39,8 +38,8 @@ public interface TransactionRecordRepository extends JpaRepository<TransactionRe
             @Param("stan") String stan,
             @Param("status") Status status,
             @Param("rrn") String rrn,
-            @Param("localDate") OffsetDateTime localDate,
-            @Param("captureDate") OffsetDateTime captureDate,
+            @Param("startDate") LocalDateTime startDate,
+            @Param("endDate") LocalDateTime endDate,
             Pageable pageable);
 
     @Query(value = "CALL GetAllTransactionRecords(:institutionId, :accountType, :token, :cardNo, :eventType, :stan, :status, :rrn, :startDate, :endDate, :offset, :pageSize)",
