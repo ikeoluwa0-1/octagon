@@ -493,6 +493,14 @@ public class UserService {
         }
     }
 
+    public boolean hasRole(User user, String roleName) {
+        if (user == null || user.getRoles() == null || user.getRoles().isEmpty()) {
+            return false;
+        }
+        Set<Role> roles = user.getRoles();
+        return roles.stream().anyMatch(role -> role.getName().equalsIgnoreCase(roleName));
+    }
+
     public static int increment(int value) {
         return value + 1;
     }
@@ -884,6 +892,5 @@ public class UserService {
         return userResponse;
 
     }
-
 
 }

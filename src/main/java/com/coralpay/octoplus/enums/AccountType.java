@@ -5,7 +5,8 @@ public enum AccountType {
     SAVINGS("Savings account"),
     CHEQUING("Chequing account"),
     UNIVERSAL("Universal account"),
-    INVESTMENT("Investment account");
+    INVESTMENT("Investment account"),
+    UNKNOWN("Unknown account");
 
     private final String description;
 

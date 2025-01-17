@@ -36,7 +36,7 @@ public class FinancialInstitutionService {
 
     public FinancialInstitution getFinancialInstitutionByBin(String bin) {
         return financialInstitutionRepository.findByBin(bin)
-                .orElseThrow(() -> new RuntimeException("Financial institution not found for BIN: " + bin));  // Assumes you have a method in the repo to find by BIN
+                .orElseThrow(() -> new RuntimeException("Financial institution not found for BIN: " + bin));
     }
 
     public FinancialInstitutionResponse initiateCreateInstitution(FinancialInstitutionRequest request) {
@@ -86,7 +86,7 @@ public class FinancialInstitutionService {
             financialInstitutionRepository.save(institution);
 
             LoggerUtility.logInfo("createFinancialInstitution", "Financial Institution created: " + institution);
-            return mapEntityToResponse(institution, "Institution created successfully");
+            return mapEntityToResponse(institution);
         } catch (Exception e) {
             LoggerUtility.logError("createFinancialInstitution", "Error creating financial institution: " + e.getMessage());
             return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.FAILED, "Unable to create financial institution");
@@ -95,6 +95,7 @@ public class FinancialInstitutionService {
 
     private void getResponse(FinancialInstitutionResponse financialInstitutionResponse, FinancialInstitution institution) {
         financialInstitutionResponse.setId(institution.getId());
+        financialInstitutionResponse.setBin(institution.getBin());
         financialInstitutionResponse.setName(institution.getName());
         financialInstitutionResponse.setInstitutionCode(institution.getInstitutionCode());
         financialInstitutionResponse.setCountry(institution.getCountry());
@@ -287,12 +288,12 @@ public class FinancialInstitutionService {
         return institution;
     }
 
-    private FinancialInstitutionResponse mapEntityToResponse(FinancialInstitution institution, String message) {
+    private FinancialInstitutionResponse mapEntityToResponse(FinancialInstitution institution) {
         FinancialInstitutionResponse response = new FinancialInstitutionResponse();
         response.setBin(institution.getBin());
         response.setInstitutionCode(institution.getInstitutionCode());
         response.setResponseCode(ResponseCode.SUCCESSFUL);
-        response.setResponseMessage(message);
+        response.setResponseMessage("Institution created successfully");
         getResponse(response, institution);
         return response;
     }
