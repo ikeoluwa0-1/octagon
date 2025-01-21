@@ -56,7 +56,6 @@ public class FinancialInstitutionController {
                                              @RequestParam(required = false) String institutionCode,
                                              @RequestParam(defaultValue = "0") Integer page,
                                              @RequestParam(defaultValue = "10") Integer pageSize) {
-
         Response response = financialInstitutionService.paginatedInstitution(name, bin, institutionCode, page, pageSize);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }

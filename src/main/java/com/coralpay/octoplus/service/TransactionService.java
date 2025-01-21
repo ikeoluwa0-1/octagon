@@ -128,12 +128,6 @@ public class TransactionService {
         }
     }
 
-    private void getResponse(TransactionResponse response, TransactionRecord transactionRecord) {
-        response.setRrn(transactionRecord.getRrn());
-        response.setStatus(transactionRecord.getStatus() != null ? transactionRecord.getStatus().name() : null);
-        response.setResponseCode(transactionRecord.getResponseCode());
-        response.setResponseMessage(transactionRecord.getResponseMessage());
-    }
 
     public Response paginatedTransactionRecords(Long institutionId, AccountType accountType, String token, String cardNo, EventType eventType, String stan, Status status, String rrn, LocalDateTime startDate, LocalDateTime endDate, int page, int pageSize) {
         Response response = new Response();
@@ -143,22 +137,23 @@ public class TransactionService {
             Pageable pageable = PageRequest.of(page, pageSize, Sort.by(Sort.Direction.DESC, "id"));
 
             Page<TransactionRecord> pagedResult = transactionRecordRepository.searchTransactions(
-                  institutionId, accountType, token, cardNo, eventType, stan, status, rrn, startDate, endDate, pageable);
+                    institutionId, accountType, token, cardNo, eventType, stan, status, rrn, startDate, endDate, pageable);
 
             LoggerUtility.logInfo("paginatedTransactionRecords", "Transaction Record size is: " + pagedResult.getTotalElements());
 
-            Page<TransactionResponse> transactionResponses = pagedResult.map(this::transactionResponse);
-
             response.setCode(ResponseCode.SUCCESSFUL);
             response.setDescription("Transaction Records fetched successfully");
-            response.setData(transactionResponses);
+            response.setData(pagedResult);
+
         } catch (Exception ex) {
             LoggerUtility.logError("paginatedTransactionRecords", "Exception occurred: " + ex);
             response.setCode(ResponseCode.FAILED);
             response.setDescription("An error occurred while fetching transaction records.");
         }
+
         return response;
     }
+
 
     public Response paginatedTransactionRecordsByInstitution(Long institutionId, AccountType accountType, String token, String cardNo, EventType eventType, String stan, Status status, String rrn, LocalDateTime startDate, LocalDateTime endDate, int page, int pageSize) {
         Response response = new Response();
@@ -177,24 +172,19 @@ public class TransactionService {
 
             LoggerUtility.logInfo("paginatedTransactionRecordsByInstitution", "Transaction Record size is: " + pagedResult.getTotalElements());
 
-            Page<TransactionResponse> transactionResponses = pagedResult.map(this::transactionResponse);
-
             response.setCode(ResponseCode.SUCCESSFUL);
             response.setDescription("Records fetched successfully");
-            response.setData(transactionResponses);
+            response.setData(pagedResult);
+
         } catch (Exception ex) {
             LoggerUtility.logError("paginatedTransactionRecordsByInstitution", "Exception occurred: " + ex);
             response.setCode(ResponseCode.FAILED);
             response.setDescription("An error occurred while fetching transactions.");
         }
+
         return response;
     }
 
-    private TransactionResponse transactionResponse(TransactionRecord transactionRecord) {
-        TransactionResponse response = new TransactionResponse();
-        getResponse(response, transactionRecord);
-        return response;
-    }
 
     public Response getTransactionDetailsById(Long transactionId) {
         Response response = new Response();
