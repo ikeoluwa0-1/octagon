@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.ModelAndView;
 
@@ -26,6 +27,7 @@ import java.util.List;
 public class TransactionController {
     private final TransactionService transactionService;
 
+    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'CORALPAY_ADMIN', 'CUSTOMER_SUPPORT', 'INSTITUTION_ADMIN', 'INSTITUTION_USER', 'CORALPAY_USER')")
     @GetMapping(value = "/transactionlist")
     @ApiOperation("Get all Transaction Records")
     public ResponseEntity<?> listTransactionRecords(
@@ -47,6 +49,7 @@ public class TransactionController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'CORALPAY_ADMIN', 'CUSTOMER_SUPPORT', 'INSTITUTION_ADMIN', 'INSTITUTION_USER', 'CORALPAY_USER')")
     @GetMapping(value = "/transactionlist/institutionId")
     @ApiOperation("Get all Transaction Records by Institution ID")
     public ResponseEntity<?> listTransactionRecordsByInstitution(
@@ -68,12 +71,14 @@ public class TransactionController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'CORALPAY_ADMIN', 'CUSTOMER_SUPPORT', 'INSTITUTION_ADMIN', 'INSTITUTION_USER', 'CORALPAY_USER')")
     @GetMapping(value = "/transaction/{transactionId}")
     @ApiOperation("Get Transaction Details by ID")
     public ResponseEntity<?> getTransactionDetails(@PathVariable("transactionId") Long transactionId) {
         return ResponseEntity.ok(transactionService.getTransactionDetailsById(transactionId));
     }
 
+    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'CORALPAY_ADMIN', 'CUSTOMER_SUPPORT', 'INSTITUTION_ADMIN', 'INSTITUTION_USER', 'CORALPAY_USER')")
     @GetMapping("/transactiondownload")
     @ApiOperation("Download Transaction Record")
     public ModelAndView downloadTransactionRecords(
