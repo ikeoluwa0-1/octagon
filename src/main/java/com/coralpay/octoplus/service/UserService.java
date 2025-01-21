@@ -140,7 +140,7 @@ public class UserService {
                     "<p>Please find below the credentials to log in.</p>" +
                     "<p>Username: " + user.getUsername() + "</p>" +
                     "<p>Password: " + userRequest.getPassword() + "</p>" +
-                    "<p><a href=\"https://testdev.coralpay.com:9090/octoplus-issuing-portal/#/login\">Click here to log in</a></p>" +
+                    "<p><a href=\"https://testdev.coralpay.com:9090/octoplus-issuing/#/login\">Click here to log in</a></p>" +
                     "<p>Regards</p>" +
                     "<p><br></p>" +
                     "</body>" +

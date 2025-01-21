@@ -10,6 +10,7 @@ import com.coralpay.octoplus.model.ApprovalRequest;
 import com.coralpay.octoplus.model.User;
 import com.coralpay.octoplus.repository.ApprovalRequestRepository;
 import com.coralpay.octoplus.util.LoggerUtility;
+import com.coralpay.octoplus.util.Utility;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -17,8 +18,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
-import com.coralpay.octoplus.util.Utility;
-
 
 import java.io.IOException;
 import java.time.LocalDateTime;
@@ -169,7 +168,8 @@ public class ApprovalRequestService {
     private void getResponse(ApprovalResponseDto approvalResponseDto, ApprovalRequest approvalRequest) {
         approvalResponseDto.setId(approvalRequest.getId());
         approvalResponseDto.setRequestType(approvalRequest.getRequestType());
-        approvalResponseDto.setRequestPayload(approvalRequest.getRequestPayload());
+        String maskedPayload = Utility.maskPassword(approvalRequest.getRequestPayload());
+        approvalResponseDto.setRequestPayload(maskedPayload);
         approvalResponseDto.setInitiator(approvalRequest.getInitiator());
         approvalResponseDto.setAuthorizer(approvalRequest.getAuthorizer());
         approvalResponseDto.setStatus(approvalRequest.getStatus());
@@ -188,10 +188,6 @@ public class ApprovalRequestService {
 
         try {
             ApprovalRequest approvalRequest = approvalRequestRepository.findApprovalRequestById(requestId);
-            String maskedPayload = Utility.maskPassword(approvalRequest.getRequestPayload());
-            LoggerUtility.logInfo("findApprovalRequest", "Approval Request details: " + maskedPayload);
-
-            approvalRequest.setRequestPayload(maskedPayload);
             getResponse(approvalResponseDto, approvalRequest);
 
             approvalResponseDto.setResponseCode(ResponseCode.SUCCESSFUL);

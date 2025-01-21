@@ -1,5 +1,6 @@
 package com.coralpay.octoplus.controller;
 
+import com.coralpay.octoplus.constants.ResponseCode;
 import com.coralpay.octoplus.dto.request.ApprovalRequestDto;
 import com.coralpay.octoplus.dto.request.CancelRequestDto;
 import com.coralpay.octoplus.dto.response.ApprovalResponseDto;
@@ -16,6 +17,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 
 @RequiredArgsConstructor
 @RestController
@@ -58,13 +60,33 @@ public class ApprovalRequestController {
                                                 @RequestParam(required = false) String authorizer,
                                                 @RequestParam(required = false) ApprovalStatus status,
                                                 @RequestParam Long institutionId,
-                                                @RequestParam(required = false) LocalDateTime startDate,
-                                                @RequestParam(required = false) LocalDateTime endDate,
+                                                @RequestParam(required = false) String startDate,
+                                                @RequestParam(required = false) String endDate,
                                                 @RequestParam(defaultValue = "0") Integer page,
                                                 @RequestParam(defaultValue = "10") Integer pageSize) {
 
+        LocalDateTime startDateTime = null;
+        LocalDateTime endDateTIme = null;
+        if (startDate != null) {
+            try {
+                startDateTime = LocalDateTime.parse(startDate);
+            }catch (DateTimeParseException e) {
+                ApprovalResponseDto response = ApprovalResponseDto.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Invalid start date");
+                return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+            }
+        }
+
+        if (endDate != null) {
+            try {
+                endDateTIme = LocalDateTime.parse(endDate);
+            }catch (DateTimeParseException e) {
+                ApprovalResponseDto response = ApprovalResponseDto.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Invalid end date");
+                return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+            }
+        }
+
         Response response = approvalRequestService.paginatedApprovalRequest(requestType, initiator, authorizer,
-                status, institutionId, startDate, endDate, page, pageSize);
+                status, institutionId, startDateTime, endDateTIme, page, pageSize);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
