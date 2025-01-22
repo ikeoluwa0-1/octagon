@@ -68,4 +68,20 @@ public class ApprovalRequestController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+
+    @PreAuthorize("hasAnyAuthority('MAKER', 'CHECKER')")
+    @GetMapping(value = "/pendinglist")
+    @ApiOperation("Get all Pending Approval Request")
+    public ResponseEntity<?> listPendingApproveRequest(@RequestParam(required = false) ApprovalRequestType requestType,
+                                                @RequestParam(required = false) String initiator,
+                                                @RequestParam(required = false) String authorizer,
+                                                @RequestParam Long institutionId,
+                                                @RequestParam(required = false) LocalDateTime startDate,
+                                                @RequestParam(required = false) LocalDateTime endDate,
+                                                @RequestParam(defaultValue = "0") Integer page,
+                                                @RequestParam(defaultValue = "10") Integer pageSize) {
+
+        Response response = approvalRequestService.paginatedPendingApprovalRequest(requestType, initiator, authorizer,institutionId, startDate, endDate, page, pageSize);
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
 }
