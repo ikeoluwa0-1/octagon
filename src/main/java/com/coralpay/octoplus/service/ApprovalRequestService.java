@@ -225,6 +225,30 @@ public class ApprovalRequestService {
         return response;
     }
 
+    public Response paginatedPendingApprovalRequest(ApprovalRequestType requestType, String initiator, String authorizer, Long institutionId, LocalDateTime startDate,
+                                             LocalDateTime endDate, int page, int pageSize) {
+
+        Response response = new Response();
+
+        LoggerUtility.logInfo("paginatedApprovalRequest", "Fetching Approval Request list...");
+        try {
+            Pageable pageable = PageRequest.of(page, pageSize, Sort.by(Sort.Direction.DESC, "id"));
+            ApprovalStatus status = ApprovalStatus.PENDING;
+            Page<ApprovalRequest> pagedResult = approvalRequestRepository.searchApprovalRequest(requestType, initiator,
+                    authorizer, status, institutionId, startDate, endDate, pageable);
+
+            LoggerUtility.logInfo("paginatedApprovalRequest", "Approval Request size is: " + pagedResult.getTotalElements());
+
+            Page<ApprovalResponseDto> approvalResponses = pagedResult.map(this::approvalResponse);
+            response.setCode(ResponseCode.SUCCESSFUL);
+            response.setDescription("Record fetched successfully");
+            response.setData(approvalResponses);
+        } catch (Exception ex1) {
+            LoggerUtility.logError("paginatedApprovalRequest", "Exception occurred" + ex1);
+        }
+        return response;
+    }
+
     private ApprovalResponseDto approvalResponse(ApprovalRequest ApprovalResponseDto) {
         ApprovalResponseDto response = new ApprovalResponseDto();
         getResponse(response, ApprovalResponseDto);
