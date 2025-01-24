@@ -342,7 +342,6 @@ public class TransactionService {
 
     private TransactionResponse sendTransactionToBankMock(TransactionRequest request) {
         TransactionResponse response = new TransactionResponse();
-        LoggerUtility.logInfo("sendTransactionToBankMock", "Incoming request from JCARD: " + request);
 
         String currency = request.getTransactionCurrency();
         BigDecimal requestAmount = request.getTransactionAmount();
