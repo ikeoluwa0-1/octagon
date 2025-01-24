@@ -122,7 +122,7 @@ public class TransactionService {
                 transactionRecordRepository.save(existingTransaction);
             });
 
-            LoggerUtility.logInfo("ProcessTransaction", "Transaction record sent to financial institution: " + transaction);
+            LoggerUtility.logInfo("ProcessTransaction", "Transaction record sent to JCARD: " + transaction);
             return response;
 
         } catch (Exception e) {
