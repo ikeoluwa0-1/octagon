@@ -225,8 +225,9 @@ public class ApprovalRequestService {
         return response;
     }
 
-    public Response paginatedPendingApprovalRequest(ApprovalRequestType requestType, String initiator, String authorizer, Long institutionId, LocalDateTime startDate,
-                                             LocalDateTime endDate, int page, int pageSize) {
+    public Response paginatedPendingApprovalRequest(ApprovalRequestType requestType, String initiator, String authorizer,
+                                                    Long institutionId, LocalDateTime startDate,
+                                                    LocalDateTime endDate, int page, int pageSize) {
 
         Response response = new Response();
 

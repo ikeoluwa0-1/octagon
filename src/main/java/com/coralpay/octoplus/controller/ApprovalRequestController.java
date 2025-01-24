@@ -98,12 +98,33 @@ public class ApprovalRequestController {
                                                 @RequestParam(required = false) String initiator,
                                                 @RequestParam(required = false) String authorizer,
                                                 @RequestParam Long institutionId,
-                                                @RequestParam(required = false) LocalDateTime startDate,
-                                                @RequestParam(required = false) LocalDateTime endDate,
+                                                @RequestParam(required = false) String startDate,
+                                                @RequestParam(required = false) String endDate,
                                                 @RequestParam(defaultValue = "0") Integer page,
                                                 @RequestParam(defaultValue = "10") Integer pageSize) {
 
-        Response response = approvalRequestService.paginatedPendingApprovalRequest(requestType, initiator, authorizer,institutionId, startDate, endDate, page, pageSize);
+        LocalDateTime startDateTime = null;
+        LocalDateTime endDateTIme = null;
+        if (startDate != null) {
+            try {
+                startDateTime = LocalDateTime.parse(startDate);
+            }catch (DateTimeParseException e) {
+                ApprovalResponseDto response = ApprovalResponseDto.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Invalid start date");
+                return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+            }
+        }
+
+        if (endDate != null) {
+            try {
+                endDateTIme = LocalDateTime.parse(endDate);
+            }catch (DateTimeParseException e) {
+                ApprovalResponseDto response = ApprovalResponseDto.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Invalid end date");
+                return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+            }
+        }
+
+        Response response = approvalRequestService.paginatedPendingApprovalRequest(requestType, initiator, authorizer,
+                institutionId, startDateTime, endDateTIme, page, pageSize);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 }

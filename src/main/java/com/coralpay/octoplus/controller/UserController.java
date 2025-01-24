@@ -23,7 +23,7 @@ public class UserController {
 
     private final UserService userService;
 
-    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'CORALPAY_ADMIN', 'INSTITUTION_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'CORALPAY_ADMIN', 'CORALPAY_USER', 'INSTITUTION_ADMIN')")
     @PostMapping(value = "/initiatecreateuser")
     @ApiOperation("Initiate Create User")
     public ResponseEntity<UserResponse> initiateCreateUser(@RequestBody UserRequest request) {
