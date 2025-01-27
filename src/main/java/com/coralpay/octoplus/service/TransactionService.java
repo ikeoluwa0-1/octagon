@@ -3,6 +3,7 @@ package com.coralpay.octoplus.service;
 import com.coralpay.octoplus.constants.ResponseCode;
 import com.coralpay.octoplus.dto.request.TransactionRequest;
 import com.coralpay.octoplus.dto.response.BalanceDto;
+import com.coralpay.octoplus.dto.response.DashboardMetrics;
 import com.coralpay.octoplus.dto.response.Response;
 import com.coralpay.octoplus.dto.response.TransactionResponse;
 import com.coralpay.octoplus.enums.AccountType;
@@ -30,13 +31,15 @@ import org.springframework.web.client.RestTemplate;
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
+import java.time.temporal.TemporalAdjusters;
+import java.util.*;
 
 
 @Service
@@ -128,8 +131,10 @@ public class TransactionService {
         }
     }
 
-
-    public Response paginatedTransactionRecords(Long institutionId, AccountType accountType, String token, String cardNo, EventType eventType, String stan, Status status, String rrn, LocalDateTime startDate, LocalDateTime endDate, int page, int pageSize) {
+    public Response paginatedTransactionRecords(Long institutionId, AccountType accountType, String token, String cardNo,
+                                                EventType eventType, String stan, Status status, String rrn,
+                                                LocalDateTime startDate, LocalDateTime endDate, int page,
+                                                int pageSize) {
         Response response = new Response();
 
         LoggerUtility.logInfo("paginatedTransactionRecords", "Fetching Transaction Record list...");
@@ -154,8 +159,10 @@ public class TransactionService {
         return response;
     }
 
-
-    public Response paginatedTransactionRecordsByInstitution(Long institutionId, AccountType accountType, String token, String cardNo, EventType eventType, String stan, Status status, String rrn, LocalDateTime startDate, LocalDateTime endDate, int page, int pageSize) {
+    public Response paginatedTransactionRecordsByInstitution(Long institutionId, AccountType accountType, String token,
+                                                             String cardNo, EventType eventType, String stan,
+                                                             Status status, String rrn, LocalDateTime startDate,
+                                                             LocalDateTime endDate, int page, int pageSize) {
         Response response = new Response();
 
         if (institutionId == null) {
@@ -185,7 +192,6 @@ public class TransactionService {
         return response;
     }
 
-
     public Response getTransactionDetailsById(Long transactionId) {
         Response response = new Response();
         try {
@@ -204,7 +210,6 @@ public class TransactionService {
         }
         return response;
     }
-
 
     public List<TransactionRecord> getFilteredTransactionRecords(Long institutionId, String accountType, String token,
                                                                  String cardNo, String eventType, String stan,
@@ -394,5 +399,128 @@ public class TransactionService {
             return TransactionResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "STAN cannot be null or empty");
         }
         return null;
+    }
+
+    public DashboardMetrics getDashboardMetrics(Long institutionId) {
+        DashboardMetrics dashboardMetrics = new DashboardMetrics();
+
+        LocalDateTime today = LocalDate.now().atStartOfDay();
+        LocalDateTime startOfWeek = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDateTime endOfWeek = today.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY));
+        int currentYear = today.getYear();
+        int currentMonth = today.getMonthValue();
+
+        if (institutionId == 1) {
+            institutionId = null;
+        }
+
+        // Total Amount Successful Today
+        try {
+            BigDecimal total = transactionRecordRepository.getTotalSuccessfulToday(today, institutionId);
+            if (total != null){
+                dashboardMetrics.setTotalSuccessfulToday(total.setScale(2, RoundingMode.HALF_UP));
+            } else{
+                dashboardMetrics.setTotalSuccessfulToday(BigDecimal.valueOf(0).setScale(2, RoundingMode.HALF_UP));
+            }
+        } catch (Exception e) {
+            LoggerUtility.logError("getDashboardMetrics", "Error calculating TotalSuccessfulToday");
+            e.printStackTrace();
+        }
+
+        // Successful Today Count
+        try {
+            Long count = transactionRecordRepository.getSuccessfulTodayCount(today, institutionId);
+            dashboardMetrics.setSuccessfulTodayCount(count != null ? count : 0L);
+        } catch (Exception e) {
+            LoggerUtility.logError("getDashboardMetrics", "Error calculating SuccessfulTodayCount");
+            e.printStackTrace();
+        }
+
+        // Total Amount Failed Today
+        try {
+            BigDecimal total = transactionRecordRepository.getTotalFailedToday(today, institutionId);
+            if (total != null){
+                dashboardMetrics.setTotalFailedToday(total.setScale(2, RoundingMode.HALF_UP));
+            } else{
+                dashboardMetrics.setTotalFailedToday(BigDecimal.valueOf(0).setScale(2, RoundingMode.HALF_UP));
+            }
+        } catch (Exception e) {
+            LoggerUtility.logError("getDashboardMetrics", "Error calculating TotalFailedToday");
+            e.printStackTrace();
+        }
+
+        // Failed Today Count
+        try {
+            Long count = transactionRecordRepository.getFailedTodayCount(today, institutionId);
+            dashboardMetrics.setFailedTodayCount(count != null ? count : 0L);
+        } catch (Exception e) {
+            LoggerUtility.logError("getDashboardMetrics", "Error calculating FailedTodayCount");
+            e.printStackTrace();
+        }
+
+        //Daily Success Trend
+        try {
+            Map<DayOfWeek, BigDecimal> dailySuccessTrend = new EnumMap<>(DayOfWeek.class);
+            for (DayOfWeek day : DayOfWeek.values()) {
+                int sqlDay = (day.getValue() % 7) + 1;
+                BigDecimal total = transactionRecordRepository.sumAmountByDayOfWeekAndStatus(sqlDay, startOfWeek, endOfWeek, institutionId);
+                if (total != null){
+                    dailySuccessTrend.put(day, total.setScale(2, RoundingMode.HALF_UP));
+                } else {
+                    dailySuccessTrend.put(day, new BigDecimal(0).setScale(2, RoundingMode.HALF_UP));
+                }
+            }
+            dashboardMetrics.setDailySuccessTrend(dailySuccessTrend);
+        } catch (Exception e) {
+            LoggerUtility.logError("getDashboardMetrics", "Error calculating DailySuccessTrend");
+            e.printStackTrace();
+        }
+
+        //Weekly Success Trend
+        try {
+            Map<String, BigDecimal> weeklySuccessTrend = new HashMap<>();
+            for (int week = 1; week <= 5; week++) {
+                BigDecimal total = transactionRecordRepository.sumAmountByWeekOfMonthAndStatus(week, currentYear, currentMonth, institutionId);
+                if (total != null){
+                    weeklySuccessTrend.put("Week " + week, total.setScale(2, RoundingMode.HALF_UP));
+                } else {
+                    weeklySuccessTrend.put("Week " + week, new BigDecimal(0).setScale(2, RoundingMode.HALF_UP));
+                }
+            }
+            dashboardMetrics.setWeeklySuccessTrend(weeklySuccessTrend);
+        } catch (Exception e) {
+            LoggerUtility.logError("getDashboardMetrics", "Error calculating WeeklySuccessTrend");
+            e.printStackTrace();
+        }
+
+        //Weekly Failure Trend
+        try {
+            Map<String, BigDecimal> weeklyFailedTrend = new HashMap<>();
+            for (int week = 1; week <= 5; week++) {
+                BigDecimal total = transactionRecordRepository.sumAmountByWeekOfMonthAndFailedStatuses(week, currentYear, currentMonth, institutionId);
+                if (total != null){
+                    weeklyFailedTrend.put("Week " + week, total.setScale(2, RoundingMode.HALF_UP));
+                } else {
+                    weeklyFailedTrend.put("Week " + week, new BigDecimal(0).setScale(2, RoundingMode.HALF_UP));
+                }
+            }
+            dashboardMetrics.setWeeklyFailureTrend(weeklyFailedTrend);
+        } catch (Exception e) {
+            LoggerUtility.logError("getDashboardMetrics", "Error calculating WeeklyFailureTrend");
+            e.printStackTrace();
+        }
+
+        try {
+            Long totalTransactionCount = transactionRecordRepository.countTransactionsByInstitutionId(institutionId);
+            dashboardMetrics.setTotalTransactionCount(totalTransactionCount);
+        } catch (Exception e) {
+            LoggerUtility.logError("getDashboardMetrics", "Error calculating TotalTransactionCount");
+            e.printStackTrace();
+        }
+
+        dashboardMetrics.setResponseCode(ResponseCode.SUCCESSFUL);
+        dashboardMetrics.setResponseMessage("Record fetched successfully");
+
+        return dashboardMetrics;
     }
 }

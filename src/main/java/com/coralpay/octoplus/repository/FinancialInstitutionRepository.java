@@ -29,7 +29,7 @@ public interface FinancialInstitutionRepository extends JpaRepository<FinancialI
             "WHERE ((:name IS NULL) OR (:name IS NOT NULL AND f.name = :name)) "+
             "AND ((:bin IS NULL) OR (:bin IS NOT NULL AND f.bin = :bin)) " +
             "AND ((:institutionCode IS NULL) OR (:institutionCode IS NOT NULL AND f.institutionCode = :institutionCode))")
-    Page<FinancialInstitution> searchInstitution(@Param("name") String merchantId,
+    Page<FinancialInstitution> searchInstitution(@Param("name") String name,
                                       @Param("bin") String username,
                                       @Param("institutionCode") String firstname,
                                       Pageable pageable);
