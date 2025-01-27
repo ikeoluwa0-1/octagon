@@ -64,7 +64,7 @@ public class TransactionService {
         }
         try {
             handleDateTimeFields(transactionRequest);
-
+            LoggerUtility.logInfo("ProcessTransaction", "Transaction request from JCARD: " + transactionRequest);
             // Extract the BIN (first 8 digits of the card number) from the card number
             String bin = transactionRequest.getCardNo().substring(0, 8);
 
@@ -109,7 +109,9 @@ public class TransactionService {
             transactionRecordRepository.save(transaction);
 
             String webhookUrl = financialInstitution.getWebhookUrl();
+            LoggerUtility.logInfo("ProcessTransaction", "Transaction record sent to financial institution: " + transaction);
             TransactionResponse response = sendTransactionToBank(webhookUrl, transactionRequest);
+            LoggerUtility.logInfo("ProcessTransaction", "Transaction Response from financial institution: " + response);
 
             transactionRecordRepository.findByRrn(response.getRrn()).ifPresent(existingTransaction -> {
                     if ("success".equalsIgnoreCase(response.getResponseMessage())) {
@@ -122,6 +124,8 @@ public class TransactionService {
                     existingTransaction.setStatus(response.isSuccess() ? Status.SUCCESS : Status.FAILED);
                 transactionRecordRepository.save(existingTransaction);
             });
+
+            LoggerUtility.logInfo("ProcessTransaction", "Transaction record sent to JCARD: " + transaction);
             return response;
 
         } catch (Exception e) {
@@ -357,10 +361,16 @@ public class TransactionService {
 
         // Simulate success or failure based on request amount
         if (useMockResponse && requestAmount != null && requestAmount.compareTo(BigDecimal.valueOf(50000)) > 0) {
+            LoggerUtility.logInfo("sendTransactionToBankMock",
+                    "Simulator response: Transaction failed for RRN " + request.getRrn() +
+                            " due to 'Usage Limit Reached'. Request amount: " + requestAmount);
                 response.setResponseCode("1817");
                 response.setResponseMessage("Transaction failed: Usage Limit Reached");
                 response.setSuccess(false);
         } else {
+            LoggerUtility.logInfo("sendTransactionToBankMock",
+                    "Simulator response: Transaction succeeded for RRN " + request.getRrn() +
+                            " with approval code: " + approvalCode + ", Request amount: " + requestAmount);
             response.setResponseCode("0000");
             response.setResponseMessage("success");
             response.setAvailableBalance(balanceDto);
