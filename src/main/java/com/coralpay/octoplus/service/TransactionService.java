@@ -141,7 +141,17 @@ public class TransactionService {
                                                 int pageSize) {
         Response response = new Response();
 
+        if (institutionId == null) {
+            LoggerUtility.logInfo("paginatedTransactionRecords", "Bad Request. Missing key field: institutionId");
+            return new Response(ResponseCode.MISSING_FIELDS, "institutionId is required");
+        }
+
         LoggerUtility.logInfo("paginatedTransactionRecords", "Fetching Transaction Record list...");
+
+        if (institutionId == 1) {
+            institutionId = null;
+        }
+
         try {
             Pageable pageable = PageRequest.of(page, pageSize, Sort.by(Sort.Direction.DESC, "id"));
 
@@ -158,39 +168,6 @@ public class TransactionService {
             LoggerUtility.logError("paginatedTransactionRecords", "Exception occurred: " + ex);
             response.setCode(ResponseCode.FAILED);
             response.setDescription("An error occurred while fetching transaction records.");
-        }
-
-        return response;
-    }
-
-    public Response paginatedTransactionRecordsByInstitution(Long institutionId, AccountType accountType, String token,
-                                                             String cardNo, EventType eventType, String stan,
-                                                             Status status, String rrn, LocalDateTime startDate,
-                                                             LocalDateTime endDate, int page, int pageSize) {
-        Response response = new Response();
-
-        if (institutionId == null) {
-            LoggerUtility.logInfo("paginatedTransactionRecordsByInstitution", "Bad Request. Missing key field: institutionId");
-            return new Response(ResponseCode.MISSING_FIELDS, "institutionId is required");
-        }
-
-        LoggerUtility.logInfo("paginatedTransactionRecordsByInstitution", "Fetching Transaction Records for Institution ID: " + institutionId);
-        try {
-            Pageable pageable = PageRequest.of(page, pageSize, Sort.by(Sort.Direction.DESC, "id"));
-
-            Page<TransactionRecord> pagedResult = transactionRecordRepository.searchTransactions(
-                    institutionId, accountType, token, cardNo, eventType, stan, status, rrn, startDate, endDate, pageable);
-
-            LoggerUtility.logInfo("paginatedTransactionRecordsByInstitution", "Transaction Record size is: " + pagedResult.getTotalElements());
-
-            response.setCode(ResponseCode.SUCCESSFUL);
-            response.setDescription("Records fetched successfully");
-            response.setData(pagedResult);
-
-        } catch (Exception ex) {
-            LoggerUtility.logError("paginatedTransactionRecordsByInstitution", "Exception occurred: " + ex);
-            response.setCode(ResponseCode.FAILED);
-            response.setDescription("An error occurred while fetching transactions.");
         }
 
         return response;
@@ -413,6 +390,11 @@ public class TransactionService {
 
     public DashboardMetrics getDashboardMetrics(Long institutionId) {
         DashboardMetrics dashboardMetrics = new DashboardMetrics();
+
+        if (institutionId == null) {
+            LoggerUtility.logInfo("getDashboardMetrics", "Bad Request. Missing key field: institutionId");
+            return DashboardMetrics.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "institutionId is required");
+        }
 
         LocalDateTime today = LocalDate.now().atStartOfDay();
         LocalDateTime startOfWeek = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
