@@ -52,7 +52,7 @@ public class UserService {
 
     public UserResponse initiateCreateUser(UserRequest request) {
         User user = customUserDetailsService.getLoggedInUsername();
-        String initiator = user.getUsername();
+        String initiator = user.getFirstname() + " " + user.getLastname();
 
         // Validate input fields
         String validationError = validateUserRequest(request);
@@ -366,7 +366,7 @@ public class UserService {
 
     public UserResponse initiateUpdateUser(UserRequest request) {
         User user = customUserDetailsService.getLoggedInUsername();
-        String initiator = user.getUsername();
+        String initiator = user.getFirstname() + " " + user.getLastname();
 
         if (request.getUsername() == null || request.getUsername().isEmpty()) {
             return UserResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "username is required");

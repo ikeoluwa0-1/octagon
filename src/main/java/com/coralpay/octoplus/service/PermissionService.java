@@ -30,7 +30,7 @@ public class PermissionService {
 
     public PermissionResponse initiateCreatePermission(PermissionRequest request) {
         User user = customUserDetailsService.getLoggedInUsername();
-        String initiator = user.getUsername();
+        String initiator = user.getFirstname() + " " + user.getLastname();
 
         if (request.getName() == null || request.getName().isEmpty()) {
             return PermissionResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Permission name is required");
@@ -107,7 +107,7 @@ public class PermissionService {
 
     public PermissionResponse initiateUpdatePermission(PermissionRequest request) {
         User user = customUserDetailsService.getLoggedInUsername();
-        String initiator = user.getUsername();
+        String initiator = user.getFirstname() + " " + user.getLastname();
 
         if (request.getId() == null) {
             return PermissionResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "id is required");
