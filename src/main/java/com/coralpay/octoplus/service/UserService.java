@@ -218,7 +218,7 @@ public class UserService {
             userResponse.setLastname(userDetails.getLastname());
             userResponse.setCreatedDate(userDetails.getCreatedDate());
             userResponse.setResponseCode(ResponseCode.SUCCESSFUL);
-            userResponse.setResponseMessage(userDetails.getUsername().toUpperCase() + " STATUS HAS BEEN UPDATED");
+            userResponse.setResponseMessage(userDetails.getFirstname() + " " + userDetails.getLastname() + " Status has been Updated");
         } catch (Exception e) {
             LoggerUtility.logInfo("updateUserStatus", "Error encountered while trying to update user status: " + e.getMessage());
             e.printStackTrace();
@@ -594,7 +594,7 @@ public class UserService {
             userResponse.setUsername(user.getUsername());
             userResponse.setCreatedDate(user.getCreatedDate());
             userResponse.setResponseCode(ResponseCode.SUCCESSFUL);
-            userResponse.setResponseMessage(user.getUsername().toUpperCase() + " PASSWORD HAS BEEN UPDATED");
+            userResponse.setResponseMessage(user.getFirstname() + " " + user.getLastname() + " Password has been Updated");
         } catch (Exception e) {
             LoggerUtility.logInfo("updateUserPassword", "Error encountered while trying to update user password: " + e.getMessage());
             e.printStackTrace();
@@ -648,7 +648,7 @@ public class UserService {
             userResponse.setUsername(user.getUsername());
             userResponse.setCreatedDate(user.getCreatedDate());
             userResponse.setResponseCode(ResponseCode.SUCCESSFUL);
-            userResponse.setResponseMessage(user.getUsername().toUpperCase() + " PASSWORD HAS BEEN CHANGED");
+            userResponse.setResponseMessage(user.getFirstname() + " " + user.getLastname() + " Password has been Changed");
         } catch (Exception e) {
             LoggerUtility.logInfo("changePassword", "Error encountered while trying to change user password: " + e.getMessage());
             e.printStackTrace();
@@ -882,7 +882,7 @@ public class UserService {
             userResponse.setUsername(user.getUsername());
             userResponse.setCreatedDate(user.getCreatedDate());
             userResponse.setResponseCode(ResponseCode.SUCCESSFUL);
-            userResponse.setResponseMessage(user.getUsername().toUpperCase() + " PASSWORD HAS BEEN CHANGED");
+            userResponse.setResponseMessage(user.getFirstname() + " " + user.getLastname() + " Password has been Changed");
         } catch (Exception e) {
             LoggerUtility.logInfo("resetPassword", "Error encountered while trying to reset user password: " + e.getMessage());
             e.printStackTrace();
