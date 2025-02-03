@@ -5,28 +5,41 @@ import com.coralpay.octoplus.dto.request.CardRenewRequest;
 import com.coralpay.octoplus.dto.request.CardResetPinRequest;
 import com.coralpay.octoplus.dto.request.CreateCardRequest;
 import com.coralpay.octoplus.dto.request.UpdateStatusRequest;
-import com.coralpay.octoplus.dto.response.CardBalanceResponse;
-import com.coralpay.octoplus.dto.response.CardUpdateResponse;
-import com.coralpay.octoplus.dto.response.CreateCardResponse;
-import com.coralpay.octoplus.dto.response.GetCardsResponse;
+import com.coralpay.octoplus.dto.response.*;
+import com.coralpay.octoplus.model.FinancialInstitution;
+import com.coralpay.octoplus.repository.FinancialInstitutionRepository;
 import com.coralpay.octoplus.util.LoggerUtility;
 import com.coralpay.octoplus.util.RestClient;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.jcraft.jsch.ChannelSftp;
+import com.jcraft.jsch.JSch;
+import com.jcraft.jsch.Session;
 import lombok.RequiredArgsConstructor;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+import org.springframework.web.multipart.MultipartFile;
 
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
 public class CardManagementService {
 
     private final RestClient restClient;
+
+    private final FinancialInstitutionRepository financialInstitutionRepository;
+
+    private static final List<String> ALLOWED_FILE_TYPES = Arrays.asList("application/vnd.ms-excel", "text/csv",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+
 
     @Value("${create.card.url}")
     private String cardApiUrl;
@@ -49,6 +62,29 @@ public class CardManagementService {
     @Value("${update.card.state.url}")
     private String updateStateUrl;
 
+    @Value("${file.upload-dir}")
+    private String uploadDir;
+
+    @Value("${file.max-size}")
+    private long maxFileSize;
+
+    @Value("${sftp.host}")
+    private String sftpHost;
+
+    @Value("${sftp.port}")
+    private int sftpPort;
+
+    @Value("${sftp.user}")
+    private String sftpUser;
+
+    @Value("${sftp.password}")
+    private String sftpPassword;
+
+    @Value("${sftp.upload-dir}")
+    private String uploadSFTPDir;
+
+    @Value("${file.same-server}")
+    private Boolean sameServer;
 
     public CreateCardResponse createCard(CreateCardRequest request) {
         if (request.getBin() == null || request.getBin().isEmpty()) {
@@ -292,6 +328,99 @@ public class CardManagementService {
                     "Failed to update card state: " + e.getMessage()
             );
         }
+    }
+
+    public CardUploadResponse uploadFile(MultipartFile file, Long institutionId) {
+        try {
+            // Validate file
+            if (file.isEmpty()) {
+                return CardUploadResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "File is empty");
+            }
+
+            // Validate file size
+            if (file.getSize() > maxFileSize) {
+                return CardUploadResponse.fromCodeAndDescription(ResponseCode.CONFIGURATION_ERROR, "File size exceeds limit 500MB");
+            }
+
+            // Validate file type
+            if (!ALLOWED_FILE_TYPES.contains(file.getContentType())) {
+                return CardUploadResponse.fromCodeAndDescription(ResponseCode.CONFIGURATION_ERROR, "Invalid file type " + file.getContentType());
+            }
+
+            if (institutionId == null)  CardUploadResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "institutionId is required");
+            FinancialInstitution financialInstitution = financialInstitutionRepository.findFinancialInstitutionById(institutionId);
+            if (financialInstitution == null) {
+                return CardUploadResponse.fromCodeAndDescription(ResponseCode.FAILED, "Invalid institutionId " + institutionId);
+            }
+
+            // Normalize file name
+            String fileName = StringUtils.cleanPath(Objects.requireNonNull(file.getOriginalFilename()));
+            if (!isValidFileName(fileName, financialInstitution.getInstitutionCode())) {
+                return CardUploadResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "Invalid file name: " + fileName);
+            }
+
+            if (sameServer) {
+                // Ensure directory exists
+                Path uploadPath = Paths.get(uploadDir);
+                if (!Files.exists(uploadPath)) {
+                    Files.createDirectories(uploadPath);
+                }
+
+                // Check for duplicate file
+                Path destinationPath = uploadPath.resolve(fileName);
+                if (Files.exists(destinationPath)) {
+                    return CardUploadResponse.fromCodeAndDescription(ResponseCode.DUPLICATE_ENTITY, "File already exists: " + fileName);
+                }
+
+                // Save file
+                Files.copy(file.getInputStream(), destinationPath, StandardCopyOption.REPLACE_EXISTING);
+            } else {
+                uploadFileToSFTP(file.getBytes(), fileName);
+            }
+            return CardUploadResponse.fromCodeAndDescription(ResponseCode.SUCCESSFUL, "File uploaded successfully: " + fileName);
+
+        } catch (Exception e) {
+            return CardUploadResponse.fromCodeAndDescription(ResponseCode.FAILED, "File upload failed: " + e.getMessage());
+        }
+    }
+
+    private boolean isValidFileName(String fileName, String institutionCode) {
+//        // Get today's date in the format YYYYMMDD
+//        String today = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+//
+//        // Regex pattern to match the institution code and today's date
+//        String pattern = "^" + institutionCode + "_" + today + "[a-zA-Z0-9_.-]*$";
+//
+//        return fileName.matches(pattern);
+        return fileName.matches("^[a-zA-Z0-9_.-]+$");
+    }
+
+    private void uploadFileToSFTP(byte[] fileData, String fileName) throws Exception {
+        JSch jsch = new JSch();
+        Session session = jsch.getSession(sftpUser, sftpHost, sftpPort);
+        session.setPassword(sftpPassword);
+        Properties config = new Properties();
+        config.put("StrictHostKeyChecking", "no");
+        session.setConfig(config);
+        session.connect();
+
+        ChannelSftp channelSftp = (ChannelSftp) session.openChannel("sftp");
+        channelSftp.connect();
+
+        channelSftp.cd(uploadSFTPDir);
+
+        // Check if file already exists
+        try {
+            channelSftp.lstat(fileName);
+            throw new IOException("File already exists");
+        } catch (Exception ignored) {
+            // File does not exist, proceed with upload
+        }
+
+        channelSftp.put(new ByteArrayInputStream(fileData), fileName);
+
+        channelSftp.disconnect();
+        session.disconnect();
     }
 }
 

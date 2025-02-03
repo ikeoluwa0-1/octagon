@@ -35,6 +35,8 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 
@@ -84,12 +86,22 @@ public class UserService {
 
     private String validateUserRequest(UserRequest request) {
         if (request.getUsername() == null || request.getUsername().isEmpty()) return "username is required";
+        if (request.getPhoneNumber() == null || request.getPhoneNumber().isEmpty()) return "phoneNumber is required";
+        if (!isValidPhoneNumber(request.getPhoneNumber())) return "Invalid phone number format. Please use 11 digits starting with 0.";
         if (request.getInstitutionId() == null) return "institutionId is required";
         if (request.getFirstname() == null || request.getFirstname().isEmpty()) return "firstname name is required";
         if (request.getLastname() == null || request.getLastname().isEmpty()) return "lastname is required";
         if (request.getPassword() == null || request.getPassword().isEmpty()) return "password is required";
         if (request.getRoles() == null || request.getRoles().isEmpty()) return "At least one role is required";
         return null;
+    }
+
+    // Phone number validation function
+    private boolean isValidPhoneNumber(String phoneNumber) {
+        String PHONE_NUMBER_PATTERN = "^0\\d{10}$";
+        Pattern pattern = Pattern.compile(PHONE_NUMBER_PATTERN);
+        Matcher matcher = pattern.matcher(phoneNumber);
+        return matcher.matches();
     }
 
     public UserResponse createUser(UserRequest userRequest) {

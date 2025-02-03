@@ -4,10 +4,7 @@ import com.coralpay.octoplus.dto.request.CardRenewRequest;
 import com.coralpay.octoplus.dto.request.CardResetPinRequest;
 import com.coralpay.octoplus.dto.request.CreateCardRequest;
 import com.coralpay.octoplus.dto.request.UpdateStatusRequest;
-import com.coralpay.octoplus.dto.response.CardBalanceResponse;
-import com.coralpay.octoplus.dto.response.CardUpdateResponse;
-import com.coralpay.octoplus.dto.response.CreateCardResponse;
-import com.coralpay.octoplus.dto.response.GetCardsResponse;
+import com.coralpay.octoplus.dto.response.*;
 import com.coralpay.octoplus.service.CardManagementService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -16,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RequiredArgsConstructor
 @RestController
@@ -81,6 +79,14 @@ public class CardManagementController {
     @ApiOperation("Update Card State")
     public ResponseEntity<CardUpdateResponse> updateState(@PathVariable String token, @RequestBody UpdateStatusRequest request) {
         CardUpdateResponse response = cardManagementService.updateState(token, request);
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    //@PreAuthorize("hasAnyAuthority('CARD_UPLOAD')")
+    @PostMapping(value = "/uploadcardfile")
+    @ApiOperation("Upload Card File")
+    public ResponseEntity<CardUploadResponse> uploadFile(@RequestParam("file") MultipartFile file, @RequestParam Long institutionId) {
+        CardUploadResponse response = cardManagementService.uploadFile(file, institutionId);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 }

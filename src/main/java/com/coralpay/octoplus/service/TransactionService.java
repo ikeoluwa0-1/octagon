@@ -115,13 +115,13 @@ public class TransactionService {
 
             transactionRecordRepository.findByRrn(response.getRrn()).ifPresent(existingTransaction -> {
                     if ("success".equalsIgnoreCase(response.getResponseMessage())) {
-                    existingTransaction.setStatus(Status.SUCCESS);
+                    existingTransaction.setStatus(Status.SUCCESSFUL);
                     } else {
                     existingTransaction.setStatus(Status.FAILED);
                     }
                     existingTransaction.setResponseCode(response.getResponseCode());
                     existingTransaction.setResponseMessage(response.getResponseMessage());
-                    existingTransaction.setStatus(response.isSuccess() ? Status.SUCCESS : Status.FAILED);
+                    existingTransaction.setStatus(response.isSuccess() ? Status.SUCCESSFUL : Status.FAILED);
                 transactionRecordRepository.save(existingTransaction);
             });
 
