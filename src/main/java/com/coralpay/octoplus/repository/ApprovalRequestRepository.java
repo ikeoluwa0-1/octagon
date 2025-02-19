@@ -19,8 +19,8 @@ public interface ApprovalRequestRepository extends JpaRepository<ApprovalRequest
 
     @Query("SELECT a FROM ApprovalRequest a " +
             "WHERE ((:requestType IS NULL) OR (:requestType IS NOT NULL AND a.requestType = :requestType)) "+
-            "AND ((:initiator IS NULL) OR (:initiator IS NOT NULL AND a.initiator = :initiator)) " +
-            "AND ((:authorizer IS NULL) OR (:authorizer IS NOT NULL AND a.authorizer = :authorizer)) " +
+            "AND ((:initiator IS NULL) OR (:initiator IS NOT NULL AND a.initiator like %:initiator%)) " +
+            "AND ((:authorizer IS NULL) OR (:authorizer IS NOT NULL AND a.authorizer like %:authorizer%)) " +
             "AND ((:status IS NULL) OR (:status IS NOT NULL AND a.status = :status))" +
             "AND ((:institutionId IS NULL) OR (:institutionId IS NOT NULL AND a.institutionId = :institutionId))" +
             "AND ((:startDate IS NULL) OR (:startDate IS NOT NULL AND a.createdDate >= :startDate)) " +

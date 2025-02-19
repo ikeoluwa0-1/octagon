@@ -35,6 +35,8 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 
@@ -52,7 +54,7 @@ public class UserService {
 
     public UserResponse initiateCreateUser(UserRequest request) {
         User user = customUserDetailsService.getLoggedInUsername();
-        String initiator = user.getUsername();
+        String initiator = user.getFirstname() + " " + user.getLastname();
 
         // Validate input fields
         String validationError = validateUserRequest(request);
@@ -84,12 +86,22 @@ public class UserService {
 
     private String validateUserRequest(UserRequest request) {
         if (request.getUsername() == null || request.getUsername().isEmpty()) return "username is required";
+        if (request.getPhoneNumber() == null || request.getPhoneNumber().isEmpty()) return "phoneNumber is required";
+        if (!isValidPhoneNumber(request.getPhoneNumber())) return "Invalid phone number format. Please use 11 digits starting with 0.";
         if (request.getInstitutionId() == null) return "institutionId is required";
         if (request.getFirstname() == null || request.getFirstname().isEmpty()) return "firstname name is required";
         if (request.getLastname() == null || request.getLastname().isEmpty()) return "lastname is required";
         if (request.getPassword() == null || request.getPassword().isEmpty()) return "password is required";
         if (request.getRoles() == null || request.getRoles().isEmpty()) return "At least one role is required";
         return null;
+    }
+
+    // Phone number validation function
+    private boolean isValidPhoneNumber(String phoneNumber) {
+        String PHONE_NUMBER_PATTERN = "^0\\d{10}$";
+        Pattern pattern = Pattern.compile(PHONE_NUMBER_PATTERN);
+        Matcher matcher = pattern.matcher(phoneNumber);
+        return matcher.matches();
     }
 
     public UserResponse createUser(UserRequest userRequest) {
@@ -117,6 +129,7 @@ public class UserService {
             user.setPassword(PasswordEncryptor.encryptPassword(userRequest.getPassword()));
             user.setIsActive(true);
             user.setCreatedDate(LocalDateTime.now());
+            user.setPhoneNumber(userRequest.getPhoneNumber());
 
             // Assign roles and permissions
             Set<Role> roles = new HashSet<>();
@@ -166,6 +179,7 @@ public class UserService {
             userResponse.setFirstname(user.getFirstname());
             userResponse.setIsActive(user.getIsActive());
             userResponse.setCreatedDate(user.getCreatedDate());
+            userResponse.setPhoneNumber(user.getPhoneNumber());
         } catch (Exception e) {
             LoggerUtility.logInfo("createUser", "Error encountered while trying to create user: " + e.getMessage());
             e.printStackTrace();
@@ -217,8 +231,9 @@ public class UserService {
             userResponse.setFirstname(userDetails.getFirstname());
             userResponse.setLastname(userDetails.getLastname());
             userResponse.setCreatedDate(userDetails.getCreatedDate());
+            userResponse.setPhoneNumber(userDetails.getPhoneNumber());
             userResponse.setResponseCode(ResponseCode.SUCCESSFUL);
-            userResponse.setResponseMessage(userDetails.getUsername().toUpperCase() + " STATUS HAS BEEN UPDATED");
+            userResponse.setResponseMessage(userDetails.getFirstname() + " " + userDetails.getLastname() + " Status has been Updated");
         } catch (Exception e) {
             LoggerUtility.logInfo("updateUserStatus", "Error encountered while trying to update user status: " + e.getMessage());
             e.printStackTrace();
@@ -249,6 +264,7 @@ public class UserService {
             userResponse.setLastname(user.getLastname());
             userResponse.setIsActive(user.getIsActive());
             userResponse.setCreatedDate(user.getCreatedDate());
+            userResponse.setPhoneNumber(user.getPhoneNumber());
 
             // Retrieve roles and permissions
             Set<Role> roles = user.getRoles();
@@ -366,7 +382,7 @@ public class UserService {
 
     public UserResponse initiateUpdateUser(UserRequest request) {
         User user = customUserDetailsService.getLoggedInUsername();
-        String initiator = user.getUsername();
+        String initiator = user.getFirstname() + " " + user.getLastname();
 
         if (request.getUsername() == null || request.getUsername().isEmpty()) {
             return UserResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "username is required");
@@ -414,6 +430,9 @@ public class UserService {
             if (request.getLastname() != null && !request.getLastname().isEmpty()) {
                 userDetails.setLastname(request.getLastname());
             }
+            if (request.getPhoneNumber() != null && !request.getPhoneNumber().isEmpty()) {
+                userDetails.setPhoneNumber(request.getPhoneNumber());
+            }
             userDetails.setUpdatedDate(LocalDateTime.now());
 
             // Update roles if provided
@@ -442,6 +461,7 @@ public class UserService {
             userResponse.setFirstname(userDetails.getFirstname());
             userResponse.setIsActive(userDetails.getIsActive());
             userResponse.setCreatedDate(userDetails.getCreatedDate());
+            userResponse.setPhoneNumber(userDetails.getPhoneNumber());
 
             // Set roles in response
             if (userDetails.getRoles() != null) {
@@ -536,6 +556,7 @@ public class UserService {
             userResponse.setLastname(user.getLastname());
             userResponse.setIsActive(user.getIsActive());
             userResponse.setCreatedDate(user.getCreatedDate());
+            userResponse.setPhoneNumber(user.getPhoneNumber());
             userResponse.setResponseCode(ResponseCode.SUCCESSFUL);
             userResponse.setResponseMessage("Successful");
         } catch (Exception e) {
@@ -593,8 +614,9 @@ public class UserService {
             userResponse.setIsActive(user.getIsActive());
             userResponse.setUsername(user.getUsername());
             userResponse.setCreatedDate(user.getCreatedDate());
+            userResponse.setPhoneNumber(user.getPhoneNumber());
             userResponse.setResponseCode(ResponseCode.SUCCESSFUL);
-            userResponse.setResponseMessage(user.getUsername().toUpperCase() + " PASSWORD HAS BEEN UPDATED");
+            userResponse.setResponseMessage(user.getFirstname() + " " + user.getLastname() + " Password has been Updated");
         } catch (Exception e) {
             LoggerUtility.logInfo("updateUserPassword", "Error encountered while trying to update user password: " + e.getMessage());
             e.printStackTrace();
@@ -647,8 +669,9 @@ public class UserService {
             userResponse.setIsActive(user.getIsActive());
             userResponse.setUsername(user.getUsername());
             userResponse.setCreatedDate(user.getCreatedDate());
+            userResponse.setPhoneNumber(user.getPhoneNumber());
             userResponse.setResponseCode(ResponseCode.SUCCESSFUL);
-            userResponse.setResponseMessage(user.getUsername().toUpperCase() + " PASSWORD HAS BEEN CHANGED");
+            userResponse.setResponseMessage(user.getFirstname() + " " + user.getLastname() + " Password has been Changed");
         } catch (Exception e) {
             LoggerUtility.logInfo("changePassword", "Error encountered while trying to change user password: " + e.getMessage());
             e.printStackTrace();
@@ -740,6 +763,7 @@ public class UserService {
         response.setLastname(user.getLastname());
         response.setIsActive(user.getIsActive());
         response.setCreatedDate(user.getCreatedDate());
+        response.setPhoneNumber(user.getPhoneNumber());
       //  response.setRole(user.getRole());
         return response;
     }
@@ -881,8 +905,9 @@ public class UserService {
             userResponse.setIsActive(user.getIsActive());
             userResponse.setUsername(user.getUsername());
             userResponse.setCreatedDate(user.getCreatedDate());
+            userResponse.setPhoneNumber(user.getPhoneNumber());
             userResponse.setResponseCode(ResponseCode.SUCCESSFUL);
-            userResponse.setResponseMessage(user.getUsername().toUpperCase() + " PASSWORD HAS BEEN CHANGED");
+            userResponse.setResponseMessage(user.getFirstname() + " " + user.getLastname() + " Password has been Changed");
         } catch (Exception e) {
             LoggerUtility.logInfo("resetPassword", "Error encountered while trying to reset user password: " + e.getMessage());
             e.printStackTrace();

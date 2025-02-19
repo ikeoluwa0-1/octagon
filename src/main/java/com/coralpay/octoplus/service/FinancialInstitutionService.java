@@ -41,7 +41,7 @@ public class FinancialInstitutionService {
 
     public FinancialInstitutionResponse initiateCreateInstitution(FinancialInstitutionRequest request) {
         User user = customUserDetailsService.getLoggedInUsername();
-        String initiator = user.getUsername();
+        String initiator = user.getFirstname() + " " + user.getLastname();
 
         // Validate input fields
         String validationError = validateInstitutionRequest(request);
@@ -111,7 +111,7 @@ public class FinancialInstitutionService {
 
     public FinancialInstitutionResponse initiateUpdateInstitution(FinancialInstitutionRequest request) {
         User user = customUserDetailsService.getLoggedInUsername();
-        String initiator = user.getUsername();
+        String initiator = user.getFirstname() + " " + user.getLastname();
 
         if (request.getId() == null) {
             return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "InstitutionId is required");

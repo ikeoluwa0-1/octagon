@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -57,5 +58,73 @@ public interface TransactionRecordRepository extends JpaRepository<TransactionRe
             @Param("endDate") LocalDateTime endDate,
             @Param("offset") int offset,
             @Param("pageSize") int pageSize);
+
+
+    @Query("SELECT SUM(t.transactionAmount) FROM TransactionRecord t " +
+            "WHERE t.createdAt >= :date " +
+            "AND (:institutionId IS NULL OR t.institutionId = :institutionId) " +
+            "AND t.status = 'SUCCESS'")
+    BigDecimal getTotalSuccessfulToday(@Param("date")LocalDateTime date,
+                                       @Param("institutionId")Long institutionId);
+
+    @Query("SELECT SUM(t.transactionAmount) FROM TransactionRecord t " +
+            "WHERE t.createdAt >= :date " +
+            "AND (:institutionId IS NULL OR t.institutionId = :institutionId) " +
+            "AND t.status = 'FAILED'")
+    BigDecimal getTotalFailedToday(@Param("date")LocalDateTime date,
+                                   @Param("institutionId")Long institutionId);
+
+
+    @Query("SELECT COUNT(t) FROM TransactionRecord t " +
+            "WHERE t.createdAt >= :date " +
+            "AND (:institutionId IS NULL OR t.institutionId = :institutionId) " +
+            "AND t.status = 'SUCCESS'")
+    Long getSuccessfulTodayCount(@Param("date")LocalDateTime date,
+                                 @Param("institutionId")Long institutionId);
+
+    @Query("SELECT COUNT(t) FROM TransactionRecord t " +
+            "WHERE t.createdAt >= :date " +
+            "AND (:institutionId IS NULL OR t.institutionId = :institutionId) " +
+            "AND t.status = 'FAILED' ")
+    Long getFailedTodayCount(@Param("date")LocalDateTime date,
+                             @Param("institutionId")Long institutionId);
+
+
+    @Query("SELECT SUM(t.transactionAmount) FROM TransactionRecord t " +
+            "WHERE FUNCTION('DAYOFWEEK', t.createdAt) = :day " +
+            "AND t.status = 'SUCCESS'" +
+            "AND (:institutionId IS NULL OR t.institutionId = :institutionId) " +
+            "AND t.createdAt BETWEEN :startOfWeek AND :endOfWeek")
+    BigDecimal sumAmountByDayOfWeekAndStatus(@Param("day")int day,
+                                             @Param("startOfWeek") LocalDateTime startOfWeek,
+                                             @Param("endOfWeek") LocalDateTime endOfWeek,
+                                             @Param("institutionId")Long institutionId);
+
+    @Query("SELECT SUM(t.transactionAmount) FROM TransactionRecord t " +
+            "WHERE CEIL(DAYOFMONTH(t.createdAt) / 7) = :week " +
+            "AND t.status = 'SUCCESS' " +
+            "AND (:institutionId IS NULL OR t.institutionId = :institutionId) " +
+            "AND YEAR(t.createdAt) = :year " +
+            "AND MONTH(t.createdAt) = :month")
+    BigDecimal sumAmountByWeekOfMonthAndStatus(@Param("week") int week,
+                                               @Param("year") int year,
+                                               @Param("month") int month,
+                                               @Param("institutionId")Long institutionId);
+
+    @Query("SELECT SUM(t.transactionAmount) FROM TransactionRecord t " +
+            "WHERE CEIL(DAYOFMONTH(t.createdAt) / 7) = :week " +
+            "AND t.status = 'FAILED' " +
+            "AND (:institutionId IS NULL OR t.institutionId = :institutionId) " +
+            "AND YEAR(t.createdAt) = :year " +
+            "AND MONTH(t.createdAt) = :month")
+    BigDecimal sumAmountByWeekOfMonthAndFailedStatuses(@Param("week") int week,
+                                                       @Param("year") int year,
+                                                       @Param("month") int month,
+                                                       @Param("institutionId")Long institutionId);
+
+    @Query("SELECT COUNT(t) FROM TransactionRecord t " +
+            "WHERE (:institutionId IS NULL OR t.institutionId = :institutionId) ")
+    Long countTransactionsByInstitutionId(@Param("institutionId") Long institutionId);
+
 }
 

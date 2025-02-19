@@ -33,7 +33,7 @@ public class RoleService {
 
     public RoleResponse initiateCreateRole(RoleRequest request) {
         User user = customUserDetailsService.getLoggedInUsername();
-        String initiator = user.getUsername();
+        String initiator = user.getFirstname() + " " + user.getLastname();
 
         if (request.getName() == null || request.getName().isEmpty()) {
             return RoleResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Role name is required");
@@ -119,7 +119,7 @@ public class RoleService {
 
     public RoleResponse initiateUpdateRole(RoleRequest request) {
         User user = customUserDetailsService.getLoggedInUsername();
-        String initiator = user.getUsername();
+        String initiator = user.getFirstname() + " " + user.getLastname();
 
         if (request.getId() == null) {
             return RoleResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "id is required");

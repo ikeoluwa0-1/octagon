@@ -31,28 +31,6 @@ public class TransactionController {
     @GetMapping(value = "/transactionlist")
     @ApiOperation("Get all Transaction Records")
     public ResponseEntity<?> listTransactionRecords(
-            @RequestParam(required = false) Long institutionId,
-            @RequestParam(required = false) AccountType accountType,
-            @RequestParam(required = false) String token,
-            @RequestParam(required = false) String cardNo,
-            @RequestParam(required = false) EventType eventType,
-            @RequestParam(required = false) String stan,
-            @RequestParam(required = false) Status status,
-            @RequestParam(required = false) String rrn,
-            @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime startDate,
-            @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime endDate,
-            @RequestParam(defaultValue = "0") Integer page,
-            @RequestParam(defaultValue = "10") Integer pageSize) {
-
-        Response response = transactionService.paginatedTransactionRecords(
-                institutionId, accountType, token, cardNo, eventType, stan, status, rrn, startDate, endDate, page, pageSize);
-        return new ResponseEntity<>(response, HttpStatus.OK);
-    }
-
-    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'CORALPAY_ADMIN', 'CUSTOMER_SUPPORT', 'INSTITUTION_ADMIN', 'INSTITUTION_USER', 'CORALPAY_USER')")
-    @GetMapping(value = "/transactionlist/institutionId")
-    @ApiOperation("Get all Transaction Records by Institution ID")
-    public ResponseEntity<?> listTransactionRecordsByInstitution(
             @RequestParam Long institutionId,
             @RequestParam(required = false) AccountType accountType,
             @RequestParam(required = false) String token,
@@ -66,7 +44,7 @@ public class TransactionController {
             @RequestParam(defaultValue = "0") Integer page,
             @RequestParam(defaultValue = "10") Integer pageSize) {
 
-        Response response = transactionService.paginatedTransactionRecordsByInstitution(
+        Response response = transactionService.paginatedTransactionRecords(
                 institutionId, accountType, token, cardNo, eventType, stan, status, rrn, startDate, endDate, page, pageSize);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }

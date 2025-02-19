@@ -36,7 +36,7 @@ public class ApprovalRequestService {
 
     public ApprovalResponseDto approveRequest(ApprovalRequestDto approvalRequestDto) {
         User user = customUserDetailsService.getLoggedInUsername();
-        String authorizer = user.getUsername();
+        String authorizer = user.getFirstname() + " " + user.getLastname();
 
         ApprovalRequest approvalRequest = approvalRequestRepository.findById(approvalRequestDto.getRequestId()).orElse(null);
         if (approvalRequest == null) {

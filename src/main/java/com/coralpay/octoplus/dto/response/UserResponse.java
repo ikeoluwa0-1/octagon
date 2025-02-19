@@ -29,6 +29,7 @@ public class UserResponse {
     private List<String> roles;
     private List<String> permissions;
     private List<UserResponse> users;
+    private String phoneNumber;
 
     public static UserResponse fromCodeAndDescription(String code, String description) {
         UserResponse userResponse = new UserResponse();
