@@ -2,6 +2,8 @@ package com.coralpay.octoplus.model;
 
 import lombok.*;
 
+import java.time.LocalDate;
+
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
@@ -13,8 +15,8 @@ public class Card {
     private String lastFour;
     private String token;
     private String state;
-    private String startDate;
-    private String endDate;
+    private LocalDate startDate;
+    private LocalDate endDate;
     private CardHolder cardHolder;
     private CardProduct cardProduct;
     private String accountCode;

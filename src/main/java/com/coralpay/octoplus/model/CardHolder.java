@@ -21,4 +21,9 @@ public class CardHolder {
         private String lastName;
         private String state;
         private int issuerId;
+        private String email;
+        private String address1;
+        private String country;
+        private LocalDate birthDate;
+        private String phone;
 }
