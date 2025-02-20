@@ -15,6 +15,7 @@ import com.coralpay.octoplus.dto.response.CreateCardResponse;
 import com.coralpay.octoplus.dto.response.GetCardsResponse;
 import com.coralpay.octoplus.util.LoggerUtility;
 import com.coralpay.octoplus.util.RestClient;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jcraft.jsch.ChannelSftp;
 import com.jcraft.jsch.JSch;
@@ -22,8 +23,10 @@ import com.jcraft.jsch.Session;
 import lombok.RequiredArgsConstructor;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import org.springframework.web.client.RestTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.format.DateTimeFormatter;
@@ -44,6 +47,7 @@ import java.util.*;
 public class CardManagementService {
 
     private final RestClient restClient;
+    private final RestTemplate restTemplate;
 
     private final FinancialInstitutionRepository financialInstitutionRepository;
 
@@ -276,21 +280,18 @@ public class CardManagementService {
         try {
             LoggerUtility.logInfo("CardManagementService", "Fetching all cards from third-party API");
 
-            String response = restClient.defaultGet(url, headers, String.class);
+            ResponseEntity<String> response = restTemplate.getForEntity(url, String.class);
             LoggerUtility.logInfo("CardManagementService", "Response body: {}" + response);
 
-            if (response == null || response.isEmpty()) {
-                return GetCardsResponse.fromCodeAndDescription(ResponseCode.FAILED, "Response from third-party API was empty or null");
-            }
-
-            LoggerUtility.logInfo("CardManagementService", "Cards retrieved successfully: " + response);
-
             ObjectMapper objectMapper = new ObjectMapper();
-            GetCardsResponse getCardsResponse = objectMapper.readValue(response, GetCardsResponse.class);
+            GetCardsResponse getCardsResponse = objectMapper.readValue(response.getBody(), GetCardsResponse.class);
 
-            if (getCardsResponse == null || getCardsResponse.getData() == null) {
-                return GetCardsResponse.fromCodeAndDescription(ResponseCode.FAILED, "Failed to retrieve cards: No data in response");
+            if (getCardsResponse == null) {
+                LoggerUtility.logError("sendTransactionToBank", "Received null response from bank at webhook URL: " + url);
+                return GetCardsResponse.fromCodeAndDescription(ResponseCode.FAILED, "Received null response from API service");
             }
+
+            LoggerUtility.logInfo("CardManagementService", "Cards retrieved successfully: " + getCardsResponse);
 
             LoggerUtility.logInfo("CardManagementService", "Parsed cards successfully");
             return getCardsResponse;
@@ -300,7 +301,6 @@ public class CardManagementService {
             return GetCardsResponse.fromCodeAndDescription(ResponseCode.FAILED, "Error fetching all cards: " + e.getMessage());
         }
     }
-
 
 
     public CardUpdateResponse updateState(String token, UpdateStatusRequest request) {

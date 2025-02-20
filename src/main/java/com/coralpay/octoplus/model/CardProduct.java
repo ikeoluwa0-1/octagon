@@ -14,8 +14,8 @@ public class CardProduct {
         private int id;
         private String name;
         private String code;
-        private LocalDate startDate;
-        private LocalDate endDate;
+        private String startDate;
+        private String endDate;
         private boolean active;
         private boolean atm;
         private boolean pos;
