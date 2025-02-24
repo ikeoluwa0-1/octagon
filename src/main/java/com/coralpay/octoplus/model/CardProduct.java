@@ -3,6 +3,7 @@ package com.coralpay.octoplus.model;
 import lombok.*;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @Builder
 @AllArgsConstructor
@@ -13,8 +14,8 @@ public class CardProduct {
         private int id;
         private String name;
         private String code;
-        private LocalDate startDate;
-        private LocalDate endDate;
+        private String startDate;
+        private String endDate;
         private boolean active;
         private boolean atm;
         private boolean pos;
@@ -34,4 +35,5 @@ public class CardProduct {
         private boolean renewable;
         private int expAfterMonth;
         private int panLength;
+        private List<String> transactionTypes;
 }
