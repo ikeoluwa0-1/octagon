@@ -8,7 +8,7 @@ import lombok.*;
 @Data
 @ToString
 public class Card {
-    private int id;
+    private Long id;
     private String bin;
     private String lastFour;
     private String token;

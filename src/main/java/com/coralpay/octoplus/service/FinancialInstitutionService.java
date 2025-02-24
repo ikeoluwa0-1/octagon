@@ -4,24 +4,29 @@ import com.coralpay.octoplus.config.CustomUserDetailsService;
 import com.coralpay.octoplus.constants.ResponseCode;
 import com.coralpay.octoplus.dto.request.FinancialInstitutionRequest;
 import com.coralpay.octoplus.dto.request.ToggleStatusRequest;
+import com.coralpay.octoplus.dto.response.CardProductResponse;
 import com.coralpay.octoplus.dto.response.FinancialInstitutionResponse;
 import com.coralpay.octoplus.dto.response.Response;
+import com.coralpay.octoplus.dto.response.VelocityProfileResponse;
 import com.coralpay.octoplus.enums.ApprovalRequestType;
 import com.coralpay.octoplus.enums.ApprovalStatus;
-import com.coralpay.octoplus.model.ApprovalRequest;
-import com.coralpay.octoplus.model.FinancialInstitution;
-import com.coralpay.octoplus.model.User;
+import com.coralpay.octoplus.model.*;
 import com.coralpay.octoplus.repository.ApprovalRequestRepository;
+import com.coralpay.octoplus.repository.CardProductRepository;
 import com.coralpay.octoplus.repository.FinancialInstitutionRepository;
+import com.coralpay.octoplus.repository.VelocityProfileRepository;
 import com.coralpay.octoplus.util.LoggerUtility;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
 
 import java.time.LocalDateTime;
 
@@ -32,7 +37,14 @@ public class FinancialInstitutionService {
     private final FinancialInstitutionRepository financialInstitutionRepository;
     private final ApprovalRequestRepository approvalRequestRepository;
     private final CustomUserDetailsService customUserDetailsService;
+    private final VelocityProfileRepository velocityProfileRepository;
+    private final CardProductRepository cardProductRepository;;
     private final ModelMapper modelMapper;
+    private final RestTemplate restTemplate;
+    @Value("${create.card.product.url}")
+    private String cardProductUrl;
+    @Value("${create.velocity.profile.url}")
+    private String velocityProfileUrl;
 
     public FinancialInstitution getFinancialInstitutionByBin(String bin) {
         return financialInstitutionRepository.findByBin(bin)
@@ -81,9 +93,39 @@ public class FinancialInstitutionService {
             return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "Financial Institution already exists");
         }
 
+        CardProductResponse cardProductResponse = null;
+        VelocityProfileResponse velocityProfileResponse = null;
+        try {
+            LoggerUtility.logInfo("CreateCardProductJcard", "Sending Create Card product to Jcard. URL: " + cardProductUrl + ", Request: " + request.getCardProduct());
+            ResponseEntity<String> rawResponse = restTemplate.postForEntity(cardProductUrl, request, String.class);
+            LoggerUtility.logInfo("CreateCardProductJcard", "Raw Create Card product from Jcard: " + rawResponse.getBody());
+            ObjectMapper objectMapper = new ObjectMapper();
+            cardProductResponse = objectMapper.readValue(rawResponse.getBody(), CardProductResponse.class);
+        } catch (Exception e) {
+            LoggerUtility.logError("CreateCardProductJcard", "Error sending Create Card product to Jcard URL: " + cardProductUrl + ". Error: " + e.getMessage());
+            return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "Error sending Create Card product to Jcard: " + e.getMessage());
+        }
+
+        try {
+            LoggerUtility.logInfo("CreateVelocityProfileJcard", "Sending Create Velocity Profile to Jcard. URL: " + cardProductUrl + ", Request: " + request.getVelocityProfile());
+            ResponseEntity<String> rawResponse = restTemplate.postForEntity(cardProductUrl, request, String.class);
+            LoggerUtility.logInfo("CreateVelocityProfileJcard", "Raw Create Velocity Profile from Jcard: " + rawResponse.getBody());
+            ObjectMapper objectMapper = new ObjectMapper();
+            velocityProfileResponse = objectMapper.readValue(rawResponse.getBody(), VelocityProfileResponse.class);
+        } catch (Exception e) {
+            LoggerUtility.logError("CreateVelocityProfileJcard", "Error sending Create Velocity Profile to Jcard URL: " + cardProductUrl + ". Error: " + e.getMessage());
+            return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "Error sending Create Velocity Profile to Jcard: " + e.getMessage());
+        }
+
         try {
             FinancialInstitution institution = mapRequestToEntity(request);
-            financialInstitutionRepository.save(institution);
+            institution = financialInstitutionRepository.save(institution);
+
+            CardProduct cardProduct = mapResponseToEntity(cardProductResponse, institution.getId());
+            cardProduct = cardProductRepository.save(cardProduct);
+
+            VelocityProfile velocityProfile = mapResponseToEntity(velocityProfileResponse, institution.getId());
+            velocityProfile = velocityProfileRepository.save(velocityProfile);
 
             LoggerUtility.logInfo("createFinancialInstitution", "Financial Institution created: " + institution);
             return mapEntityToResponse(institution);
@@ -286,6 +328,61 @@ public class FinancialInstitutionService {
         institution.setWebhookUrl(request.getWebhookUrl());
         institution.setCreatedDate(LocalDateTime.now());
         return institution;
+    }
+
+    private CardProduct mapResponseToEntity(CardProductResponse response, Long id) {
+        CardProduct cardProduct = new CardProduct();
+        cardProduct.setJcardCardProductId(response.getId());
+        cardProduct.setInstitutionId(id);
+        cardProduct.setName(response.getName());
+        cardProduct.setCode(response.getCode());
+        cardProduct.setStartDate(response.getStartDate());
+        cardProduct.setEndDate(response.getEndDate());
+        cardProduct.setActive(response.isActive());
+        cardProduct.setAtm(response.isAtm());
+        cardProduct.setPos(response.isPos());
+        cardProduct.setMoto(response.isMoto());
+        cardProduct.setEcommerce(response.isEcommerce());
+        cardProduct.setTips(response.isTips());
+        cardProduct.setAnonymous(response.isAnonymous());
+        cardProduct.setIssuerId(response.getIssuerId());
+        cardProduct.setIssuedAccountCode(response.getIssuedAccountCode());
+        cardProduct.setFeeAccountCode(response.getFeeAccountCode());
+        cardProduct.setLossesAccountCode(response.getLossesAccountCode());
+        cardProduct.setBin(response.getBin());
+        cardProduct.setCardNumberLength(response.getCardNumberLength());
+        cardProduct.setSmart(response.isSmart());
+        cardProduct.setRandomCardNumber(response.isRandomCardNumber());
+        cardProduct.setCardType(response.getCardType());
+        cardProduct.setRenewable(response.isRenewable());
+        cardProduct.setExpAfterMonth(response.getExpAfterMonth());
+        cardProduct.setPanLength(response.getPanLength());
+        cardProduct.setIssuedAccount(response.getIssuedAccount());
+        cardProduct.setFeeAccount(response.getFeeAccount());
+        cardProduct.setBankCode(response.getBankCode());
+        return cardProduct;
+    }
+
+    private VelocityProfile mapResponseToEntity(VelocityProfileResponse response, Long id) {
+        VelocityProfile velocityProfile = new VelocityProfile();
+        velocityProfile.setJcardVelocityProfileId(response.getId());
+        velocityProfile.setInstitutionId(id);
+        velocityProfile.setName(response.getName());
+        velocityProfile.setUsageLimit(response.getUsageLimit());
+        velocityProfile.setActive(response.isActive());
+        velocityProfile.setApprovalsOnly(response.isApprovalsOnly());
+        velocityProfile.setScopeCard(response.isScopeCard());
+        velocityProfile.setScopeAccount(response.isScopeAccount());
+        velocityProfile.setValidOnPurchase(response.isValidOnPurchase());
+        velocityProfile.setValidOnWithdrawal(response.isValidOnWithdrawal());
+        velocityProfile.setValidOnTransfer(response.isValidOnTransfer());
+        velocityProfile.setValidOnCredit(response.isValidOnCredit());
+        velocityProfile.setCurrencyCode(response.getCurrencyCode());
+        velocityProfile.setAmountLimit(response.getAmountLimit());
+        velocityProfile.setNumberOfDays(response.getNumberOfDays());
+        velocityProfile.setScopeMonthly(response.isScopeMonthly());
+        velocityProfile.setScopeAccount(response.isScopeAccount());
+        return velocityProfile;
     }
 
     private FinancialInstitutionResponse mapEntityToResponse(FinancialInstitution institution) {

@@ -2,6 +2,7 @@ package com.coralpay.octoplus.model;
 
 import lombok.*;
 
+import javax.persistence.*;
 import java.time.LocalDate;
 
 @Builder
@@ -9,8 +10,14 @@ import java.time.LocalDate;
 @NoArgsConstructor
 @Data
 @ToString
+@Entity
+@Table
 public class CardProduct {
-        private int id;
+        @Id
+        @GeneratedValue(strategy = GenerationType.IDENTITY)
+        private Long id;
+        private Long jcardCardProductId;
+        private Long institutionId;
         private String name;
         private String code;
         private LocalDate startDate;
@@ -22,16 +29,19 @@ public class CardProduct {
         private boolean ecommerce;
         private boolean tips;
         private boolean anonymous;
-        private int issuerId;
+        private Long issuerId;
         private String issuedAccountCode;
         private String feeAccountCode;
         private String lossesAccountCode;
         private String bin;
-        private int cardNumberLength;
+        private Long cardNumberLength;
         private boolean smart;
         private boolean randomCardNumber;
         private String cardType;
         private boolean renewable;
-        private int expAfterMonth;
-        private int panLength;
+        private Long expAfterMonth;
+        private Long panLength;
+        private String issuedAccount;
+        private String feeAccount;
+        private String bankCode;
 }

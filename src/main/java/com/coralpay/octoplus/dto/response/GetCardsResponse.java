@@ -19,9 +19,9 @@ import java.util.List;
 public class GetCardsResponse {
         private String responseCode;
         private String responseMessage;
-        private int total;
-        private int limit;
-        private int offset;
+        private Long total;
+        private Long limit;
+        private Long offset;
         private List<Card> data;
 
         public static GetCardsResponse fromCodeAndDescription(String code, String description) {

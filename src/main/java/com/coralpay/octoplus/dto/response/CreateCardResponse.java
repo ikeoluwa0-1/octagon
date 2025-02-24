@@ -20,7 +20,7 @@ import java.time.LocalDate;
 public class CreateCardResponse {
     private String responseCode;
     private String responseMessage;
-    private int id;
+    private Long id;
     private String bin;
     private String lastFour;
     private String token;

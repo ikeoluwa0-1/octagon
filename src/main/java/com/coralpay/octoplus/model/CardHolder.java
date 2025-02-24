@@ -10,7 +10,7 @@ import java.time.LocalDate;
 @Data
 @ToString
 public class CardHolder {
-        private int id;
+        private Long id;
         private String realId;
         private boolean active;
         private LocalDate startDate;
@@ -20,5 +20,5 @@ public class CardHolder {
         private String firstName;
         private String lastName;
         private String state;
-        private int issuerId;
+        private Long issuerId;
 }

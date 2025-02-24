@@ -24,4 +24,6 @@ public class FinancialInstitutionRequest {
     private String contactPhoneNumber;
     private String contactAddress;
     private String webhookUrl;
+    private CardProductRequest cardProduct;
+    private VelocityProfileRequest velocityProfile;
 }
