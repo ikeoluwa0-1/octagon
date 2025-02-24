@@ -4,6 +4,7 @@ import lombok.*;
 
 import javax.persistence.*;
 import java.time.LocalDate;
+import java.util.List;
 
 @Builder
 @AllArgsConstructor
@@ -20,8 +21,8 @@ public class CardProduct {
         private Long institutionId;
         private String name;
         private String code;
-        private LocalDate startDate;
-        private LocalDate endDate;
+        private String startDate;
+        private String endDate;
         private boolean active;
         private boolean atm;
         private boolean pos;
@@ -44,4 +45,5 @@ public class CardProduct {
         private String issuedAccount;
         private String feeAccount;
         private String bankCode;
+        private List<String> transactionTypes;
 }

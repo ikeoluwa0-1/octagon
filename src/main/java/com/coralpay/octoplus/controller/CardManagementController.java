@@ -1,5 +1,10 @@
 package com.coralpay.octoplus.controller;
 
+import com.coralpay.octoplus.dto.request.*;
+import com.coralpay.octoplus.dto.response.CardBalanceResponse;
+import com.coralpay.octoplus.dto.response.CardUpdateResponse;
+import com.coralpay.octoplus.dto.response.CreateCardResponse;
+import com.coralpay.octoplus.dto.response.GetCardsResponse;
 import com.coralpay.octoplus.dto.request.CardRenewRequest;
 import com.coralpay.octoplus.dto.request.CardResetPinRequest;
 import com.coralpay.octoplus.dto.request.CreateCardRequest;
@@ -9,10 +14,12 @@ import com.coralpay.octoplus.service.CardManagementService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import java.time.LocalDateTime;
 import org.springframework.web.multipart.MultipartFile;
 
 @RequiredArgsConstructor
@@ -62,17 +69,29 @@ public class CardManagementController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+
     @PreAuthorize("hasAnyAuthority('INSTITUTION_ADMIN', 'INSTITUTION_USER', 'SUPER_ADMIN', 'API_USER')")
     @GetMapping(value = "/cardslist")
     @ApiOperation("Get All Cards")
-    public ResponseEntity<GetCardsResponse> listCards() {
-        GetCardsResponse getCardsResponse = cardManagementService.getAllCards();
+    public ResponseEntity<GetCardsResponse> listCards(
+            @RequestParam(value = "startEmbossingDate", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime startEmbossingDate,
+            @RequestParam(value = "endEmbossingDate", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endEmbossingDate) {
+
+        GetCardsRequest getCardsRequest = new GetCardsRequest();
+        getCardsRequest.setStartEmbossingDate(startEmbossingDate);
+        getCardsRequest.setEndEmbossingDate(endEmbossingDate);
+
+        GetCardsResponse getCardsResponse = cardManagementService.getAllCards(getCardsRequest);
+
         if (getCardsResponse != null && getCardsResponse.getData() != null) {
             return new ResponseEntity<>(getCardsResponse, HttpStatus.OK);
         } else {
             return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
         }
     }
+
 
     @PreAuthorize("hasAnyAuthority('INSTITUTION_ADMIN', 'INSTITUTION_USER', 'SUPER_ADMIN', 'API_USER')")
     @PutMapping(value = "/updatestate/{token}")

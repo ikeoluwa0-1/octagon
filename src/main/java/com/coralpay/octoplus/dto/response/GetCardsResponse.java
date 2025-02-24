@@ -3,6 +3,7 @@ package com.coralpay.octoplus.dto.response;
 import com.coralpay.octoplus.model.Card;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -22,6 +23,8 @@ public class GetCardsResponse {
         private Long total;
         private Long limit;
         private Long offset;
+
+        @JsonProperty("data")
         private List<Card> data;
 
         public static GetCardsResponse fromCodeAndDescription(String code, String description) {

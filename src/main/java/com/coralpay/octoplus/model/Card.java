@@ -1,5 +1,6 @@
 package com.coralpay.octoplus.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.*;
 
 @Builder
@@ -15,10 +16,16 @@ public class Card {
     private String state;
     private String startDate;
     private String endDate;
+
+    @JsonProperty("cardHolder")
     private CardHolder cardHolder;
+
+    @JsonProperty("cardProduct")
     private CardProduct cardProduct;
+
     private String accountCode;
     private boolean smart;
     private boolean virtual;
+    private String pinEnabled;
     private String embossingName;
 }
