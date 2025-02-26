@@ -1,4 +1,4 @@
-package com.coralpay.octoplus.model;
+package com.coralpay.octoplus.dto.response;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.*;
@@ -8,7 +8,7 @@ import lombok.*;
 @NoArgsConstructor
 @Data
 @ToString
-public class Card {
+public class CardResponse {
     private Long id;
     private String bin;
     private String lastFour;
@@ -18,10 +18,10 @@ public class Card {
     private String endDate;
 
     @JsonProperty("cardHolder")
-    private CardHolder cardHolder;
+    private CardHolderResponse cardHolder;
 
     @JsonProperty("cardProduct")
-    private CardProduct cardProduct;
+    private CardProductResponse cardProduct;
 
     private String accountCode;
     private boolean smart;

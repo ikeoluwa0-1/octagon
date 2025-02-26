@@ -1,7 +1,5 @@
 package com.coralpay.octoplus.dto.response;
 
-import com.coralpay.octoplus.model.CardHolder;
-import com.coralpay.octoplus.model.CardProduct;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Getter;
@@ -27,8 +25,8 @@ public class CreateCardResponse {
     private String state;
     private LocalDate startDate;
     private LocalDate endDate;
-    private CardHolder cardHolder;
-    private CardProduct cardProduct;
+    private CardHolderResponse cardHolder;
+    private CardProductResponse cardProduct;
     private boolean smart;
     private boolean virtual;
     private String embossingName;

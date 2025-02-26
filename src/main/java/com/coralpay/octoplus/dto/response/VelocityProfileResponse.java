@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Getter
@@ -21,6 +22,8 @@ public class VelocityProfileResponse {
         private Long id;
         private Long jcardVelocityProfileId;
         private Long institutionId;
+        private LocalDateTime createdDate;
+        private LocalDateTime updatedDate;
         private String name;
         private Long usageLimit;
         private boolean active;
@@ -36,6 +39,8 @@ public class VelocityProfileResponse {
         private Long numberOfDays;
         private boolean scopeMonthly;
         private boolean scopeDaily;
+        private String errors;
+        private String error;
 
         private List<VelocityProfileResponse> velocityProfileResponses;
 

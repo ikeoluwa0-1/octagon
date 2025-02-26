@@ -7,7 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Getter
@@ -22,10 +22,12 @@ public class CardProductResponse {
         private Long id;
         private Long jcardCardProductId;
         private Long institutionId;
+        private LocalDateTime createdDate;
+        private LocalDateTime updatedDate;
         private String name;
         private String code;
-        private LocalDate startDate;
-        private LocalDate endDate;
+        private String startDate;
+        private String endDate;
         private boolean active;
         private boolean atm;
         private boolean pos;
@@ -48,7 +50,10 @@ public class CardProductResponse {
         private String issuedAccount;
         private String feeAccount;
         private String bankCode;
+        private List<String> transactionTypes;
         private List<CardProductResponse> cardProductResponses;
+        private String errors;
+        private String error;
 
         public static CardProductResponse fromCodeAndDescription(String code, String description) {
                 CardProductResponse cardProductResponse = new CardProductResponse();

@@ -1,15 +1,13 @@
-package com.coralpay.octoplus.model;
+package com.coralpay.octoplus.dto.response;
 
 import lombok.*;
-
-import java.time.LocalDate;
 
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
 @Data
 @ToString
-public class CardHolder {
+public class CardHolderResponse {
         private Long id;
         private String realId;
         private boolean active;

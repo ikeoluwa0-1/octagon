@@ -10,6 +10,8 @@ import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.Random;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Component
 public class Utility {
@@ -108,5 +110,24 @@ public class Utility {
             LoggerUtility.logError("maskPassword", "Error masking password: " + e.getMessage());
             return payload;
         }
+    }
+
+    public static String extractErrorObject(String jsonResponse) {
+        try {
+            ObjectMapper objectMapper = new ObjectMapper();
+            JsonNode rootNode = objectMapper.readTree(jsonResponse);
+            String responseMessage = rootNode.get("responseMessage").asText();
+
+            // Extract JSON object inside responseMessage using regex
+            Pattern pattern = Pattern.compile("\\{.*?}");
+            Matcher matcher = pattern.matcher(responseMessage);
+
+            if (matcher.find()) {
+                return matcher.group();
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return "Error parsing response";
     }
 }

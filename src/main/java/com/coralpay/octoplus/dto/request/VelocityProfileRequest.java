@@ -12,7 +12,6 @@ import lombok.*;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class VelocityProfileRequest {
-    private Long id;
     private String name;
     private Long usageLimit;
     private boolean active;

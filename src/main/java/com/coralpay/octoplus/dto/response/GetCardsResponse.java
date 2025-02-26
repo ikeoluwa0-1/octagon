@@ -1,6 +1,5 @@
 package com.coralpay.octoplus.dto.response;
 
-import com.coralpay.octoplus.model.Card;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -25,7 +24,7 @@ public class GetCardsResponse {
         private Long offset;
 
         @JsonProperty("data")
-        private List<Card> data;
+        private List<CardResponse> data;
 
         public static GetCardsResponse fromCodeAndDescription(String code, String description) {
                 GetCardsResponse getCardsResponse = new GetCardsResponse();

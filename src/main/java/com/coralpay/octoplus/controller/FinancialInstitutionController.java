@@ -3,6 +3,7 @@ package com.coralpay.octoplus.controller;
 
 import com.coralpay.octoplus.dto.request.FinancialInstitutionRequest;
 import com.coralpay.octoplus.dto.request.ToggleStatusRequest;
+import com.coralpay.octoplus.dto.request.UpdateFinancialInstitutionDto;
 import com.coralpay.octoplus.dto.response.FinancialInstitutionResponse;
 import com.coralpay.octoplus.dto.response.Response;
 import com.coralpay.octoplus.service.FinancialInstitutionService;
@@ -35,7 +36,7 @@ public class FinancialInstitutionController {
     @PreAuthorize("hasAnyAuthority('MAKER')")
     @PostMapping(value = "/initiateupdateinstitution")
     @ApiOperation("Initiate Update Institution")
-    public ResponseEntity<FinancialInstitutionResponse> initiateUpdateInstitution(@RequestBody FinancialInstitutionRequest request) {
+    public ResponseEntity<FinancialInstitutionResponse> initiateUpdateInstitution(@RequestBody UpdateFinancialInstitutionDto request) {
         FinancialInstitutionResponse response = financialInstitutionService.initiateUpdateInstitution(request);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }

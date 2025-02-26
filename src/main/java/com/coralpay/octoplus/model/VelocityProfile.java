@@ -3,6 +3,7 @@ package com.coralpay.octoplus.model;
 import lombok.*;
 
 import javax.persistence.*;
+import java.time.LocalDateTime;
 
 @Builder
 @AllArgsConstructor
@@ -17,6 +18,8 @@ public class VelocityProfile {
         private Long id;
         private Long jcardVelocityProfileId;
         private Long institutionId;
+        private LocalDateTime createdDate;
+        private LocalDateTime updatedDate;
         private String name;
         private Long usageLimit;
         private boolean active;

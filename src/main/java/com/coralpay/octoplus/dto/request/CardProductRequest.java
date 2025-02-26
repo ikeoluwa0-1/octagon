@@ -4,8 +4,6 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.*;
 
-import java.time.LocalDate;
-
 @Data
 @Getter
 @Setter
@@ -14,7 +12,6 @@ import java.time.LocalDate;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class CardProductRequest {
-    private Long id;
     private String name;
     private String code;
     private String bin;
@@ -27,8 +24,8 @@ public class CardProductRequest {
     private boolean anonymous;
     private boolean ecommerce;
     private boolean smart;
-    private LocalDate startDate;
-    private LocalDate endDate;
+    private String startDate;
+    private String endDate;
     private String issuedAccount;
     private Long issuerId;
     private String feeAccount;
