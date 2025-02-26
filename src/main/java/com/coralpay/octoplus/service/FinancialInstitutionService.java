@@ -98,26 +98,32 @@ public class FinancialInstitutionService {
 
         CardProductResponse cardProductResponse = null;
         VelocityProfileResponse velocityProfileResponse = null;
-        try {
-            LoggerUtility.logInfo("CreateCardProductJcard", "Sending Create Card product to Jcard. URL: " + cardProductUrl + ", Request: " + request.getCardProduct());
-            ResponseEntity<String> rawResponse = restTemplate.postForEntity(cardProductUrl, request.getCardProduct(), String.class);
-            LoggerUtility.logInfo("CreateCardProductJcard", "Raw Create Card product from Jcard: " + rawResponse.getBody());
-            ObjectMapper objectMapper = new ObjectMapper();
-            cardProductResponse = objectMapper.readValue(rawResponse.getBody(), CardProductResponse.class);
-        } catch (Exception e) {
-            LoggerUtility.logError("CreateCardProductJcard", "Error sending Create Card product to Jcard URL: " + cardProductUrl + ". Error: " + e.getMessage());
-            return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "Error sending Create Card product to Jcard: " + e.getMessage());
+
+        if (request.getCardProduct() != null) {
+
+            try {
+                LoggerUtility.logInfo("CreateCardProductJcard", "Sending Create Card product to Jcard. URL: " + cardProductUrl + ", Request: " + request.getCardProduct());
+                ResponseEntity<String> rawResponse = restTemplate.postForEntity(cardProductUrl, request.getCardProduct(), String.class);
+                LoggerUtility.logInfo("CreateCardProductJcard", "Raw Create Card product from Jcard: " + rawResponse.getBody());
+                ObjectMapper objectMapper = new ObjectMapper();
+                cardProductResponse = objectMapper.readValue(rawResponse.getBody(), CardProductResponse.class);
+            } catch (Exception e) {
+                LoggerUtility.logError("CreateCardProductJcard", "Error sending Create Card product to Jcard URL: " + cardProductUrl + ". Error: " + e.getMessage());
+                return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "Error sending Create Card product to Jcard");
+            }
         }
 
-        try {
-            LoggerUtility.logInfo("CreateVelocityProfileJcard", "Sending Create Velocity Profile to Jcard. URL: " + velocityProfileUrl + ", Request: " + request.getVelocityProfile());
-            ResponseEntity<String> rawResponse = restTemplate.postForEntity(velocityProfileUrl, request.getVelocityProfile(), String.class);
-            LoggerUtility.logInfo("CreateVelocityProfileJcard", "Raw Create Velocity Profile from Jcard: " + rawResponse.getBody());
-            ObjectMapper objectMapper = new ObjectMapper();
-            velocityProfileResponse = objectMapper.readValue(rawResponse.getBody(), VelocityProfileResponse.class);
-        } catch (Exception e) {
-            LoggerUtility.logError("CreateVelocityProfileJcard", "Error sending Create Velocity Profile to Jcard URL: " + velocityProfileUrl + ". Error: " + e.getMessage());
-            return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "Error sending Create Velocity Profile to Jcard: " + e.getMessage());
+        if (request.getVelocityProfile() != null) {
+            try {
+                LoggerUtility.logInfo("CreateVelocityProfileJcard", "Sending Create Velocity Profile to Jcard. URL: " + velocityProfileUrl + ", Request: " + request.getVelocityProfile());
+                ResponseEntity<String> rawResponse = restTemplate.postForEntity(velocityProfileUrl, request.getVelocityProfile(), String.class);
+                LoggerUtility.logInfo("CreateVelocityProfileJcard", "Raw Create Velocity Profile from Jcard: " + rawResponse.getBody());
+                ObjectMapper objectMapper = new ObjectMapper();
+                velocityProfileResponse = objectMapper.readValue(rawResponse.getBody(), VelocityProfileResponse.class);
+            } catch (Exception e) {
+                LoggerUtility.logError("CreateVelocityProfileJcard", "Error sending Create Velocity Profile to Jcard URL: " + velocityProfileUrl + ". Error: " + e.getMessage());
+                return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "Error sending Create Velocity Profile to Jcard");
+            }
         }
 
         try {
