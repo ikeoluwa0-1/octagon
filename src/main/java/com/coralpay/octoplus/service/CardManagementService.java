@@ -256,9 +256,12 @@ public class CardManagementService {
 
         String startEmbossingDate = getCardsRequest.getStartEmbossingDate().format(DateTimeFormatter.ISO_LOCAL_DATE);
         String endEmbossingDate = getCardsRequest.getEndEmbossingDate().format(DateTimeFormatter.ISO_LOCAL_DATE);
+        long limit = getCardsRequest.getLimit() != null ? getCardsRequest.getLimit() : 10;
+        long offset = getCardsRequest.getOffset() != null ? getCardsRequest.getOffset() : 0;
 
         String url = getAllCardsUrl + "?startEmbossingDate=" + startEmbossingDate +
-                "&endEmbossingDate=" + endEmbossingDate;
+                "&endEmbossingDate=" + endEmbossingDate +
+                "&limit=" + limit + "&offset=" + offset;
 
         LoggerUtility.logInfo("CardManagementService", "Request URL: {}" + url);
 

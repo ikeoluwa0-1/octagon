@@ -62,19 +62,24 @@ public class CardManagementController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-
     @PreAuthorize("hasAnyAuthority('INSTITUTION_ADMIN', 'INSTITUTION_USER', 'SUPER_ADMIN', 'API_USER')")
     @GetMapping(value = "/cardslist")
     @ApiOperation("Get All Cards")
     public ResponseEntity<GetCardsResponse> listCards(
             @RequestParam(value = "startEmbossingDate", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime startEmbossingDate,
-            @RequestParam(value = "endEmbossingDate", required = false)
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endEmbossingDate) {
 
+            @RequestParam(value = "endEmbossingDate", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endEmbossingDate,
+
+            @RequestParam(value = "limit", required = false, defaultValue = "10") Long limit,
+            @RequestParam(value = "offset", required = false, defaultValue = "0") Long offset
+    ) {
         GetCardsRequest getCardsRequest = new GetCardsRequest();
         getCardsRequest.setStartEmbossingDate(startEmbossingDate);
         getCardsRequest.setEndEmbossingDate(endEmbossingDate);
+        getCardsRequest.setLimit(limit);
+        getCardsRequest.setOffset(offset);
 
         GetCardsResponse getCardsResponse = cardManagementService.getAllCards(getCardsRequest);
 
@@ -84,7 +89,6 @@ public class CardManagementController {
             return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
         }
     }
-
 
     @PreAuthorize("hasAnyAuthority('INSTITUTION_ADMIN', 'INSTITUTION_USER', 'SUPER_ADMIN', 'API_USER')")
     @PutMapping(value = "/updatestate/{token}")
