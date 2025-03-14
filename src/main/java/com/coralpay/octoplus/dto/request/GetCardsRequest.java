@@ -16,4 +16,6 @@ import java.time.LocalDateTime;
     public class GetCardsRequest {
     private LocalDateTime startEmbossingDate;
     private LocalDateTime endEmbossingDate;
-    }
+    private Long limit;
+    private Long offset;
+}
