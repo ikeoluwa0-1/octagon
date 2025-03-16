@@ -44,9 +44,25 @@ public class PermissionsConstants {
     public static final String RESET_USER_PASSWORD = "RESET_USER_PASSWORD";
 
     // APPROVE REQUEST
-    public static final String CANCEL_REQUEST = "CANCEL_REQUEST";
     public static final String APPROVE_REQUEST = "APPROVE_REQUEST";
+    public static final String CANCEL_REQUEST = "CANCEL_REQUEST";
     public static final String VIEW_REQUEST_DETAIL = "VIEW_REQUEST_DETAIL";
     public static final String VIEW_REQUESTS = "VIEW_REQUESTS";
+
+    // Card Product
+    public static final String INITIATE_UPDATE_CARD_PRODUCT = "INITIATE_UPDATE_CARD_PRODUCT";
+    public static final String VIEW_CARD_PRODUCT_DETAIL = "VIEW_CARD_PRODUCT_DETAIL";
+    public static final String VIEW_CARD_PRODUCTS = "VIEW_CARD_PRODUCTS";
+
+    // Velocity Profile
+    public static final String INITIATE_UPDATE_VELOCITY_PROFILE = "INITIATE_UPDATE_VELOCITY_PROFILE";
+    public static final String VIEW_VELOCITY_PROFILE_DETAIL = "VIEW_VELOCITY_PROFILE_DETAIL";
+    public static final String VIEW_VELOCITY_PROFILES = "VIEW_VELOCITY_PROFILES";
+
+    // Card Fee
+    public static final String INITIATE_CREATE_CARD_FEE = "INITIATE_CREATE_CARD_FEE";
+    public static final String INITIATE_UPDATE_CARD_FEE = "INITIATE_UPDATE_CARD_FEE";
+    public static final String VIEW_CARD_FEE_DETAIL = "VIEW_CARD_FEE_DETAIL";
+    public static final String VIEW_CARD_FEES = "VIEW_CARD_FEES";
 
 }

@@ -4,12 +4,14 @@ import lombok.*;
 
 import javax.persistence.*;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
 @Data
-@ToString
+@ToString(exclude = "feeProducts")
 @Entity
 @Table
 public class CardProduct {
@@ -46,4 +48,7 @@ public class CardProduct {
         private String issuedAccount;
         private String feeAccount;
         private String bankCode;
+
+        @OneToMany(mappedBy = "cardProduct", cascade = CascadeType.ALL, orphanRemoval = true)
+        private List<FeeProduct> feeProducts = new ArrayList<>();
 }

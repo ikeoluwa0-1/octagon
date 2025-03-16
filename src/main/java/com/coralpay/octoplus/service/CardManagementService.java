@@ -3,7 +3,9 @@ package com.coralpay.octoplus.service;
 import com.coralpay.octoplus.constants.ResponseCode;
 import com.coralpay.octoplus.dto.request.*;
 import com.coralpay.octoplus.dto.response.*;
+import com.coralpay.octoplus.model.CardProduct;
 import com.coralpay.octoplus.model.FinancialInstitution;
+import com.coralpay.octoplus.repository.CardProductRepository;
 import com.coralpay.octoplus.repository.FinancialInstitutionRepository;
 import com.coralpay.octoplus.util.LoggerUtility;
 import com.coralpay.octoplus.util.RestClient;
@@ -11,6 +13,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jcraft.jsch.ChannelSftp;
 import com.jcraft.jsch.JSch;
 import com.jcraft.jsch.Session;
+import com.jcraft.jsch.SftpException;
 import lombok.RequiredArgsConstructor;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Value;
@@ -21,11 +24,11 @@ import org.springframework.web.client.RestTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.ByteArrayInputStream;
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
@@ -37,6 +40,7 @@ public class CardManagementService {
     private final RestTemplate restTemplate;
 
     private final FinancialInstitutionRepository financialInstitutionRepository;
+    private final CardProductRepository cardProductRepository;
 
     private static final List<String> ALLOWED_FILE_TYPES = Arrays.asList("application/vnd.ms-excel", "text/csv",
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
@@ -364,10 +368,14 @@ public class CardManagementService {
             if (financialInstitution == null) {
                 return CardUploadResponse.fromCodeAndDescription(ResponseCode.FAILED, "Invalid institutionId " + institutionId);
             }
+            CardProduct cardProduct = cardProductRepository.findByInstitutionId(financialInstitution.getId());
+            if (cardProduct == null) {
+                return CardUploadResponse.fromCodeAndDescription(ResponseCode.FAILED, "No Card Product belongs to this institution " + institutionId);
+            }
 
             // Normalize file name
             String fileName = StringUtils.cleanPath(Objects.requireNonNull(file.getOriginalFilename()));
-            if (!isValidFileName(fileName, financialInstitution.getInstitutionCode())) {
+            if (!isValidFileName(fileName, financialInstitution.getName(), financialInstitution.getInstitutionCode(), cardProduct.getId())) {
                 return CardUploadResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "Invalid file name: " + fileName);
             }
 
@@ -387,7 +395,10 @@ public class CardManagementService {
                 // Save file
                 Files.copy(file.getInputStream(), destinationPath, StandardCopyOption.REPLACE_EXISTING);
             } else {
-                uploadFileToSFTP(file.getBytes(), fileName);
+                CardUploadResponse sftpResponse = uploadFileToSFTP(file.getBytes(), fileName);
+                if (sftpResponse != null) {
+                    return sftpResponse;
+                }
             }
             return CardUploadResponse.fromCodeAndDescription(ResponseCode.SUCCESSFUL, "File uploaded successfully: " + fileName);
 
@@ -396,18 +407,17 @@ public class CardManagementService {
         }
     }
 
-    private boolean isValidFileName(String fileName, String institutionCode) {
-//        // Get today's date in the format YYYYMMDD
-//        String today = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
-//
-//        // Regex pattern to match the institution code and today's date
-//        String pattern = "^" + institutionCode + "_" + today + "[a-zA-Z0-9_.-]*$";
-//
-//        return fileName.matches(pattern);
-        return fileName.matches("^[a-zA-Z0-9_.-]+$");
+    private boolean isValidFileName(String fileName, String institutionName, String institutionCode, Long cardProductId) {
+        // Get today's date in the format DDMMYYYY
+        String today = LocalDate.now().format(DateTimeFormatter.ofPattern("ddMMyyyy"));
+
+        // Corrected regex pattern
+        String pattern = "^" + institutionName + "_" + today + "_" + institutionCode + "_" + cardProductId + "_[A-Z](\\.(xlsx|xls|csv))?$";
+
+        return fileName.matches(pattern);
     }
 
-    private void uploadFileToSFTP(byte[] fileData, String fileName) throws Exception {
+    private CardUploadResponse uploadFileToSFTP(byte[] fileData, String fileName) throws Exception {
         JSch jsch = new JSch();
         Session session = jsch.getSession(sftpUser, sftpHost, sftpPort);
         session.setPassword(sftpPassword);
@@ -418,21 +428,25 @@ public class CardManagementService {
 
         ChannelSftp channelSftp = (ChannelSftp) session.openChannel("sftp");
         channelSftp.connect();
-
         channelSftp.cd(uploadSFTPDir);
 
-        // Check if file already exists
+        // Check if the file already exists
         try {
-            channelSftp.lstat(fileName);
-            throw new IOException("File already exists");
-        } catch (Exception ignored) {
-            // File does not exist, proceed with upload
+            channelSftp.lstat(fileName); // If this succeeds, file exists
+            return CardUploadResponse.fromCodeAndDescription(ResponseCode.DUPLICATE_ENTITY, "File already exists on SFTP: " + fileName);
+        } catch (SftpException e) {
+            if (e.id != ChannelSftp.SSH_FX_NO_SUCH_FILE) {
+                throw e; // Rethrow any unexpected SFTP exception
+            }
         }
 
+        // Proceed with upload since file does not exist
         channelSftp.put(new ByteArrayInputStream(fileData), fileName);
 
         channelSftp.disconnect();
         session.disconnect();
+
+        return null; // No issues, return null so caller knows it's a success
     }
 }
 

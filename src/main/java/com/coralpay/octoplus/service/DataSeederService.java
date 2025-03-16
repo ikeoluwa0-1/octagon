@@ -69,7 +69,13 @@ public class DataSeederService {
                 PermissionsConstants.CHANGE_USER_PASSWORD,
                 PermissionsConstants.FORGET_USER_PASSWORD,
                 PermissionsConstants.RESEND_USER_OTP,
-                PermissionsConstants.RESET_USER_PASSWORD
+                PermissionsConstants.RESET_USER_PASSWORD,
+                PermissionsConstants.VIEW_CARD_PRODUCT_DETAIL,
+                PermissionsConstants.VIEW_CARD_PRODUCTS,
+                PermissionsConstants.VIEW_VELOCITY_PROFILE_DETAIL,
+                PermissionsConstants.VIEW_VELOCITY_PROFILES,
+                PermissionsConstants.VIEW_CARD_FEE_DETAIL,
+                PermissionsConstants.VIEW_CARD_FEES
         ));
 
         seedRoleWithPermissions(RolesConstants.CORALPAY_ADMIN, Set.of(
@@ -90,7 +96,13 @@ public class DataSeederService {
                 PermissionsConstants.CHANGE_USER_PASSWORD,
                 PermissionsConstants.FORGET_USER_PASSWORD,
                 PermissionsConstants.RESEND_USER_OTP,
-                PermissionsConstants.RESET_USER_PASSWORD
+                PermissionsConstants.RESET_USER_PASSWORD,
+                PermissionsConstants.VIEW_CARD_PRODUCT_DETAIL,
+                PermissionsConstants.VIEW_CARD_PRODUCTS,
+                PermissionsConstants.VIEW_VELOCITY_PROFILE_DETAIL,
+                PermissionsConstants.VIEW_VELOCITY_PROFILES,
+                PermissionsConstants.VIEW_CARD_FEE_DETAIL,
+                PermissionsConstants.VIEW_CARD_FEES
         ));
 
         seedRoleWithPermissions(RolesConstants.INSTITUTION_ADMIN, Set.of(
@@ -129,8 +141,13 @@ public class DataSeederService {
                 PermissionsConstants.CHANGE_USER_PASSWORD,
                 PermissionsConstants.FORGET_USER_PASSWORD,
                 PermissionsConstants.RESEND_USER_OTP,
-                PermissionsConstants.RESET_USER_PASSWORD
-
+                PermissionsConstants.RESET_USER_PASSWORD,
+                PermissionsConstants.VIEW_CARD_PRODUCT_DETAIL,
+                PermissionsConstants.VIEW_CARD_PRODUCTS,
+                PermissionsConstants.VIEW_VELOCITY_PROFILE_DETAIL,
+                PermissionsConstants.VIEW_VELOCITY_PROFILES,
+                PermissionsConstants.VIEW_CARD_FEE_DETAIL,
+                PermissionsConstants.VIEW_CARD_FEES
         ));
 
         seedRoleWithPermissions(RolesConstants.CORALPAY_USER, Set.of(
@@ -149,7 +166,13 @@ public class DataSeederService {
                 PermissionsConstants.CHANGE_USER_PASSWORD,
                 PermissionsConstants.FORGET_USER_PASSWORD,
                 PermissionsConstants.RESEND_USER_OTP,
-                PermissionsConstants.RESET_USER_PASSWORD
+                PermissionsConstants.RESET_USER_PASSWORD,
+                PermissionsConstants.VIEW_CARD_PRODUCT_DETAIL,
+                PermissionsConstants.VIEW_CARD_PRODUCTS,
+                PermissionsConstants.VIEW_VELOCITY_PROFILE_DETAIL,
+                PermissionsConstants.VIEW_VELOCITY_PROFILES,
+                PermissionsConstants.VIEW_CARD_FEE_DETAIL,
+                PermissionsConstants.VIEW_CARD_FEES
         ));
 
         seedRoleWithPermissions(RolesConstants.INSTITUTION_USER, Set.of(
@@ -177,19 +200,19 @@ public class DataSeederService {
                 PermissionsConstants.INITIATE_UPDATE_ROLE,
                 PermissionsConstants.INITIATE_CREATE_USER,
                 PermissionsConstants.INITIATE_UPDATE_USER,
+                PermissionsConstants.INITIATE_UPDATE_CARD_PRODUCT,
+                PermissionsConstants.INITIATE_UPDATE_VELOCITY_PROFILE,
+                PermissionsConstants.INITIATE_CREATE_CARD_FEE,
+                PermissionsConstants.INITIATE_UPDATE_CARD_FEE,
                 PermissionsConstants.CANCEL_REQUEST,
                 PermissionsConstants.VIEW_REQUEST_DETAIL,
                 PermissionsConstants.VIEW_REQUESTS
-
-
-
         ));
 
         seedRoleWithPermissions(RolesConstants.CHECKER, Set.of(
                 PermissionsConstants.APPROVE_REQUEST,
                 PermissionsConstants.VIEW_REQUEST_DETAIL,
                 PermissionsConstants.VIEW_REQUESTS
-
         ));
 
         seedRoleWithPermissions(RolesConstants.API_USER, Set.of(
@@ -228,15 +251,23 @@ public class DataSeederService {
                 new Permission(PermissionsConstants.RENEW_CARD),
                 new Permission(PermissionsConstants.VIEW_CARDS),
                 new Permission(PermissionsConstants.UPDATE_CARD_STATE),
+                new Permission(PermissionsConstants.INITIATE_CREATE_INSTITUTION),
+                new Permission(PermissionsConstants.INITIATE_UPDATE_INSTITUTION),
                 new Permission(PermissionsConstants.VIEW_INSTITUTION_DETAIL),
                 new Permission(PermissionsConstants.VIEW_INSTITUTIONS),
                 new Permission(PermissionsConstants.TOGGLE_INSTITUTION_STATUS),
+                new Permission(PermissionsConstants.INITIATE_CREATE_PERMISSION),
+                new Permission(PermissionsConstants.INITIATE_UPDATE_PERMISSION),
                 new Permission(PermissionsConstants.VIEW_PERMISSION_DETAIL),
                 new Permission(PermissionsConstants.VIEW_PERMISSIONS),
                 new Permission(PermissionsConstants.DELETE_PERMISSION),
+                new Permission(PermissionsConstants.INITIATE_CREATE_ROLE),
+                new Permission(PermissionsConstants.INITIATE_UPDATE_ROLE),
                 new Permission(PermissionsConstants.VIEW_ROLE_DETAIL),
                 new Permission(PermissionsConstants.VIEW_ROLES),
                 new Permission(PermissionsConstants.DELETE_ROLE),
+                new Permission(PermissionsConstants.INITIATE_CREATE_USER),
+                new Permission(PermissionsConstants.INITIATE_UPDATE_USER),
                 new Permission(PermissionsConstants.TOGGLE_USER_STATUS),
                 new Permission(PermissionsConstants.VIEW_USER_DETAIL),
                 new Permission(PermissionsConstants.VIEW_USERS),
@@ -246,18 +277,20 @@ public class DataSeederService {
                 new Permission(PermissionsConstants.FORGET_USER_PASSWORD),
                 new Permission(PermissionsConstants.RESEND_USER_OTP),
                 new Permission(PermissionsConstants.RESET_USER_PASSWORD),
-                new Permission(PermissionsConstants.INITIATE_CREATE_INSTITUTION),
-                new Permission(PermissionsConstants.INITIATE_UPDATE_INSTITUTION),
                 new Permission(PermissionsConstants.APPROVE_REQUEST),
                 new Permission(PermissionsConstants.CANCEL_REQUEST),
                 new Permission(PermissionsConstants.VIEW_REQUEST_DETAIL),
                 new Permission(PermissionsConstants.VIEW_REQUESTS),
-                new Permission(PermissionsConstants.INITIATE_CREATE_PERMISSION),
-                new Permission(PermissionsConstants.INITIATE_UPDATE_PERMISSION),
-                new Permission(PermissionsConstants.INITIATE_CREATE_ROLE),
-                new Permission(PermissionsConstants.INITIATE_UPDATE_ROLE),
-                new Permission(PermissionsConstants.INITIATE_CREATE_USER),
-                new Permission(PermissionsConstants.INITIATE_UPDATE_USER)
+                new Permission(PermissionsConstants.INITIATE_UPDATE_CARD_PRODUCT),
+                new Permission(PermissionsConstants.VIEW_CARD_PRODUCT_DETAIL),
+                new Permission(PermissionsConstants.VIEW_CARD_PRODUCTS),
+                new Permission(PermissionsConstants.INITIATE_UPDATE_VELOCITY_PROFILE),
+                new Permission(PermissionsConstants.VIEW_VELOCITY_PROFILE_DETAIL),
+                new Permission(PermissionsConstants.VIEW_VELOCITY_PROFILES),
+                new Permission(PermissionsConstants.INITIATE_CREATE_CARD_FEE),
+                new Permission(PermissionsConstants.INITIATE_UPDATE_CARD_FEE),
+                new Permission(PermissionsConstants.VIEW_CARD_FEE_DETAIL),
+                new Permission(PermissionsConstants.VIEW_CARD_FEES)
                 );
     }
 

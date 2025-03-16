@@ -34,6 +34,7 @@ public class ApprovalRequestService {
     private final RoleService roleService;
     private final PermissionService permissionService;
     private final UserService userService;
+    private final CardFeeService cardFeeService;
 
 
     public ApprovalResponseDto approveRequest(ApprovalRequestDto approvalRequestDto) {
@@ -79,6 +80,7 @@ public class ApprovalRequestService {
             case CREATE_USER, UPDATE_USER -> handleUserApproval(approvalRequest, authorizer, objectMapper);
             case UPDATE_CARD_PRODUCT -> handleCardProductApproval(approvalRequest, authorizer, objectMapper);
             case UPDATE_VELOCITY_PROFILE -> handleVelocityProfileApproval(approvalRequest, authorizer, objectMapper);
+            case CREATE_CARD_FEE, UPDATE_CARD_FEE -> handleCardFeeApproval(approvalRequest, authorizer, objectMapper);
             default ->
                     ApprovalResponseDto.fromCodeAndDescription(ResponseCode.REQUESTED_FUNCTION_NOT_SUPPORTED, "Unsupported request type.");
         };
@@ -137,6 +139,16 @@ public class ApprovalRequestService {
 
         return buildApprovalResponse(approvalRequest, authorizer, response.getResponseCode(), response.getResponseMessage());
     }
+
+    private ApprovalResponseDto handleCardFeeApproval(ApprovalRequest approvalRequest, String authorizer, ObjectMapper objectMapper) throws IOException {
+        CardFeeRequest cardFeeRequest = objectMapper.readValue(approvalRequest.getRequestPayload(), CardFeeRequest.class);
+        CardFeeResponse response = (approvalRequest.getRequestType() == ApprovalRequestType.CREATE_CARD_FEE)
+                ? cardFeeService.createFee(cardFeeRequest)
+                : cardFeeService.updateFee(cardFeeRequest);
+
+        return buildApprovalResponse(approvalRequest, authorizer, response.getResponseCode(), response.getResponseMessage());
+    }
+
 
     private ApprovalResponseDto handleUserApproval(ApprovalRequest approvalRequest, String authorizer, ObjectMapper objectMapper) throws IOException {
         UserRequest userRequest = objectMapper.readValue(approvalRequest.getRequestPayload(), UserRequest.class);
