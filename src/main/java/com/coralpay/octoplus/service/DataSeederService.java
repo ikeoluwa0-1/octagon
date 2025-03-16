@@ -52,6 +52,9 @@ public class DataSeederService {
                 PermissionsConstants.RENEW_CARD,
                 PermissionsConstants.VIEW_CARDS,
                 PermissionsConstants.UPDATE_CARD_STATE,
+                PermissionsConstants.UPLOAD_CARD_FILE,
+                PermissionsConstants.VIEW_CARD_FILES,
+                PermissionsConstants.DOWNLOAD_CARD_FILES,
                 PermissionsConstants.VIEW_INSTITUTION_DETAIL,
                 PermissionsConstants.VIEW_INSTITUTIONS,
                 PermissionsConstants.TOGGLE_INSTITUTION_STATUS,
@@ -75,7 +78,8 @@ public class DataSeederService {
                 PermissionsConstants.VIEW_VELOCITY_PROFILE_DETAIL,
                 PermissionsConstants.VIEW_VELOCITY_PROFILES,
                 PermissionsConstants.VIEW_CARD_FEE_DETAIL,
-                PermissionsConstants.VIEW_CARD_FEES
+                PermissionsConstants.VIEW_CARD_FEES,
+                PermissionsConstants.UPDATE_CARD_PRODUCT_FEE
         ));
 
         seedRoleWithPermissions(RolesConstants.CORALPAY_ADMIN, Set.of(
@@ -102,7 +106,8 @@ public class DataSeederService {
                 PermissionsConstants.VIEW_VELOCITY_PROFILE_DETAIL,
                 PermissionsConstants.VIEW_VELOCITY_PROFILES,
                 PermissionsConstants.VIEW_CARD_FEE_DETAIL,
-                PermissionsConstants.VIEW_CARD_FEES
+                PermissionsConstants.VIEW_CARD_FEES,
+                PermissionsConstants.UPDATE_CARD_PRODUCT_FEE
         ));
 
         seedRoleWithPermissions(RolesConstants.INSTITUTION_ADMIN, Set.of(
@@ -112,6 +117,9 @@ public class DataSeederService {
                 PermissionsConstants.RENEW_CARD,
                 PermissionsConstants.VIEW_CARDS,
                 PermissionsConstants.UPDATE_CARD_STATE,
+                PermissionsConstants.UPLOAD_CARD_FILE,
+                PermissionsConstants.VIEW_CARD_FILES,
+                PermissionsConstants.DOWNLOAD_CARD_FILES,
                 PermissionsConstants.VIEW_ROLE_DETAIL,
                 PermissionsConstants.VIEW_ROLES,
                 PermissionsConstants.TOGGLE_USER_STATUS,
@@ -147,7 +155,8 @@ public class DataSeederService {
                 PermissionsConstants.VIEW_VELOCITY_PROFILE_DETAIL,
                 PermissionsConstants.VIEW_VELOCITY_PROFILES,
                 PermissionsConstants.VIEW_CARD_FEE_DETAIL,
-                PermissionsConstants.VIEW_CARD_FEES
+                PermissionsConstants.VIEW_CARD_FEES,
+                PermissionsConstants.UPDATE_CARD_PRODUCT_FEE
         ));
 
         seedRoleWithPermissions(RolesConstants.CORALPAY_USER, Set.of(
@@ -172,7 +181,8 @@ public class DataSeederService {
                 PermissionsConstants.VIEW_VELOCITY_PROFILE_DETAIL,
                 PermissionsConstants.VIEW_VELOCITY_PROFILES,
                 PermissionsConstants.VIEW_CARD_FEE_DETAIL,
-                PermissionsConstants.VIEW_CARD_FEES
+                PermissionsConstants.VIEW_CARD_FEES,
+                PermissionsConstants.UPDATE_CARD_PRODUCT_FEE
         ));
 
         seedRoleWithPermissions(RolesConstants.INSTITUTION_USER, Set.of(
@@ -182,6 +192,9 @@ public class DataSeederService {
                 PermissionsConstants.RENEW_CARD,
                 PermissionsConstants.VIEW_CARDS,
                 PermissionsConstants.UPDATE_CARD_STATE,
+                PermissionsConstants.UPLOAD_CARD_FILE,
+                PermissionsConstants.VIEW_CARD_FILES,
+                PermissionsConstants.DOWNLOAD_CARD_FILES,
                 PermissionsConstants.VIEW_INSTITUTION_DETAIL,
                 PermissionsConstants.VIEW_USER_DETAIL,
                 PermissionsConstants.ACTIVATE_USER_PASSWORD,
@@ -222,6 +235,9 @@ public class DataSeederService {
                 PermissionsConstants.RENEW_CARD,
                 PermissionsConstants.VIEW_CARDS,
                 PermissionsConstants.UPDATE_CARD_STATE,
+                PermissionsConstants.UPLOAD_CARD_FILE,
+                PermissionsConstants.VIEW_CARD_FILES,
+                PermissionsConstants.DOWNLOAD_CARD_FILES,
                 PermissionsConstants.VIEW_ROLE_DETAIL,
                 PermissionsConstants.VIEW_ROLES,
                 PermissionsConstants.TOGGLE_USER_STATUS,
@@ -251,6 +267,9 @@ public class DataSeederService {
                 new Permission(PermissionsConstants.RENEW_CARD),
                 new Permission(PermissionsConstants.VIEW_CARDS),
                 new Permission(PermissionsConstants.UPDATE_CARD_STATE),
+                new Permission(PermissionsConstants.UPLOAD_CARD_FILE),
+                new Permission(PermissionsConstants.VIEW_CARD_FILES),
+                new Permission(PermissionsConstants.DOWNLOAD_CARD_FILES),
                 new Permission(PermissionsConstants.INITIATE_CREATE_INSTITUTION),
                 new Permission(PermissionsConstants.INITIATE_UPDATE_INSTITUTION),
                 new Permission(PermissionsConstants.VIEW_INSTITUTION_DETAIL),
@@ -290,7 +309,8 @@ public class DataSeederService {
                 new Permission(PermissionsConstants.INITIATE_CREATE_CARD_FEE),
                 new Permission(PermissionsConstants.INITIATE_UPDATE_CARD_FEE),
                 new Permission(PermissionsConstants.VIEW_CARD_FEE_DETAIL),
-                new Permission(PermissionsConstants.VIEW_CARD_FEES)
+                new Permission(PermissionsConstants.VIEW_CARD_FEES),
+                new Permission(PermissionsConstants.UPDATE_CARD_PRODUCT_FEE)
                 );
     }
 

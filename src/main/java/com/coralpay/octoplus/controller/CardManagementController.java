@@ -6,6 +6,7 @@ import com.coralpay.octoplus.service.CardManagementService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.InputStreamResource;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -98,11 +99,26 @@ public class CardManagementController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    //@PreAuthorize("hasAnyAuthority('CARD_UPLOAD')")
+    @PreAuthorize("hasAnyAuthority('INSTITUTION_ADMIN', 'INSTITUTION_USER', 'SUPER_ADMIN', 'API_USER')")
     @PostMapping(value = "/uploadcardfile")
     @ApiOperation("Upload Card File")
     public ResponseEntity<CardUploadResponse> uploadFile(@RequestParam("file") MultipartFile file, @RequestParam Long institutionId) {
         CardUploadResponse response = cardManagementService.uploadFile(file, institutionId);
         return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @PreAuthorize("hasAnyAuthority('INSTITUTION_ADMIN', 'INSTITUTION_USER', 'SUPER_ADMIN', 'API_USER')")
+    @GetMapping(value = "/cardfilelist")
+    @ApiOperation("Card File List")
+    public ResponseEntity<CardFileResponse> findCardFileList(@RequestParam Long institutionId) {
+        CardFileResponse response = cardManagementService.searchFiles(institutionId);
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @PreAuthorize("hasAnyAuthority('INSTITUTION_ADMIN', 'INSTITUTION_USER', 'SUPER_ADMIN', 'API_USER')")
+    @GetMapping("/downloadcardfile")
+    @ApiOperation("Download Card File")
+    public ResponseEntity<InputStreamResource> downloadFile(@RequestParam String fileName) {
+        return cardManagementService.downloadFile(fileName);
     }
 }

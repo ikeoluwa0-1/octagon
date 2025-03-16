@@ -8,6 +8,9 @@ public class PermissionsConstants {
     public static final String RENEW_CARD = "RENEW_CARD";
     public static final String VIEW_CARDS = "VIEW_CARDS";
     public static final String UPDATE_CARD_STATE = "UPDATE_CARD_STATE";
+    public static final String UPLOAD_CARD_FILE = "UPLOAD_CARD_FILE";
+    public static final String VIEW_CARD_FILES = "VIEW_CARD_FILES";
+    public static final String DOWNLOAD_CARD_FILES = "DOWNLOAD_CARD_FILES";
 
     // FINANCIAL INSTITUTION
     public static final String INITIATE_CREATE_INSTITUTION = "INITIATE_CREATE_INSTITUTION";
@@ -64,5 +67,6 @@ public class PermissionsConstants {
     public static final String INITIATE_UPDATE_CARD_FEE = "INITIATE_UPDATE_CARD_FEE";
     public static final String VIEW_CARD_FEE_DETAIL = "VIEW_CARD_FEE_DETAIL";
     public static final String VIEW_CARD_FEES = "VIEW_CARD_FEES";
+    public static final String UPDATE_CARD_PRODUCT_FEE = "UPDATE_CARD_PRODUCT_FEE";
 
 }

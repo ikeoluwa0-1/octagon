@@ -10,13 +10,14 @@ import com.coralpay.octoplus.repository.FinancialInstitutionRepository;
 import com.coralpay.octoplus.util.LoggerUtility;
 import com.coralpay.octoplus.util.RestClient;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.jcraft.jsch.ChannelSftp;
-import com.jcraft.jsch.JSch;
-import com.jcraft.jsch.Session;
-import com.jcraft.jsch.SftpException;
+import com.jcraft.jsch.*;
 import lombok.RequiredArgsConstructor;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -24,6 +25,7 @@ import org.springframework.web.client.RestTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.ByteArrayInputStream;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -86,7 +88,7 @@ public class CardManagementService {
     private String sftpPassword;
 
     @Value("${sftp.upload-dir}")
-    private String uploadSFTPDir;
+    private String sftpBaseDir;
 
     @Value("${file.same-server}")
     private Boolean sameServer;
@@ -155,7 +157,6 @@ public class CardManagementService {
         }
     }
 
-
     public CardUpdateResponse renewCard(String token, CardRenewRequest request) {
         if (request.getRenewReason() == null || request.getRenewReason().isEmpty()) {
             return CardUpdateResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Renew reason is required");
@@ -186,8 +187,6 @@ public class CardManagementService {
             return CardUpdateResponse.fromCodeAndDescription(ResponseCode.FAILED, "Failed to renew card: " + e.getMessage());
         }
     }
-
-
 
     public CardUpdateResponse resetPin(String token, CardResetPinRequest request) {
         if (request.getPin() == null || request.getPin().isEmpty()) {
@@ -220,7 +219,6 @@ public class CardManagementService {
         }
     }
 
-
     public CardBalanceResponse cardBalance(String token) {
         if (token == null || token.isEmpty()) {
             return CardBalanceResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Card Token is required");
@@ -248,7 +246,6 @@ public class CardManagementService {
             return CardBalanceResponse.fromCodeAndDescription(ResponseCode.FAILED, "Failed to retrieve card balance: " + e.getMessage());
         }
     }
-
 
     public GetCardsResponse getAllCards(GetCardsRequest getCardsRequest) {
         if (getCardsRequest.getStartEmbossingDate() == null) {
@@ -295,7 +292,6 @@ public class CardManagementService {
             return GetCardsResponse.fromCodeAndDescription(ResponseCode.FAILED, "Error fetching all cards: " + e.getMessage());
         }
     }
-
 
     public CardUpdateResponse updateState(String token, UpdateStatusRequest request) {
         if (token == null || token.isEmpty()) {
@@ -418,17 +414,11 @@ public class CardManagementService {
     }
 
     private CardUploadResponse uploadFileToSFTP(byte[] fileData, String fileName) throws Exception {
-        JSch jsch = new JSch();
-        Session session = jsch.getSession(sftpUser, sftpHost, sftpPort);
-        session.setPassword(sftpPassword);
-        Properties config = new Properties();
-        config.put("StrictHostKeyChecking", "no");
-        session.setConfig(config);
-        session.connect();
+        Session session = createSftpSession();
 
         ChannelSftp channelSftp = (ChannelSftp) session.openChannel("sftp");
         channelSftp.connect();
-        channelSftp.cd(uploadSFTPDir);
+        channelSftp.cd(sftpBaseDir);
 
         // Check if the file already exists
         try {
@@ -443,10 +433,96 @@ public class CardManagementService {
         // Proceed with upload since file does not exist
         channelSftp.put(new ByteArrayInputStream(fileData), fileName);
 
-        channelSftp.disconnect();
-        session.disconnect();
+        closeSftpConnection(channelSftp, session);
 
         return null; // No issues, return null so caller knows it's a success
+    }
+
+    public CardFileResponse searchFiles(Long id) {
+        CardFileResponse response = new CardFileResponse();
+        List<CardFileResponse> fileList = new ArrayList<>();
+        Session session = null;
+        ChannelSftp channelSftp = null;
+
+        FinancialInstitution financialInstitution = financialInstitutionRepository.findFinancialInstitutionById(id);
+        if (financialInstitution == null) {
+            return CardFileResponse.fromCodeAndDescription(ResponseCode.FAILED, "Invalid institutionId: " + id);
+        }
+
+        try {
+            session = createSftpSession();
+            channelSftp = (ChannelSftp) session.openChannel("sftp");
+            channelSftp.connect();
+
+            // Navigate to the directory and list files
+            channelSftp.cd(sftpBaseDir);
+            Vector<ChannelSftp.LsEntry> fileListEntries = channelSftp.ls(".");
+
+            fileList = fileListEntries.stream()
+                    .filter(entry -> !entry.getAttrs().isDir() && entry.getFilename().contains(financialInstitution.getName()))
+                    .map(entry -> new CardFileResponse(
+                            //sftpBaseDir + "/" + entry.getFilename(),
+                            entry.getFilename(),
+                            entry.getAttrs().getMtimeString() // Unix timestamp format
+                    ))
+                    .toList(); // Use `.toList()` instead of `.collect(Collectors.toList())` (Java 16+)
+
+        } catch (SftpException | JSchException e) {
+            e.printStackTrace();
+        } finally {
+            closeSftpConnection(channelSftp, session);
+        }
+        response.setCardFileResponses(fileList);
+        return response;
+    }
+
+    public ResponseEntity<InputStreamResource> downloadFile(String fileName) {
+        Session session = null;
+        ChannelSftp channelSftp = null;
+
+        try {
+            session = createSftpSession();
+            channelSftp = (ChannelSftp) session.openChannel("sftp");
+            channelSftp.connect();
+
+            String filePath = sftpBaseDir.endsWith("/") ? sftpBaseDir + fileName : sftpBaseDir + "/" + fileName;
+            InputStream fileInputStream = channelSftp.get(filePath); // Get file as stream
+
+            // Set HTTP response headers
+            HttpHeaders headers = new HttpHeaders();
+            headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + fileName + "\"");
+
+            return ResponseEntity.ok()
+                    .headers(headers)
+                    .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                    .body(new InputStreamResource(fileInputStream));
+
+        } catch (SftpException e) {
+            System.err.println("SFTP Error: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        } catch (JSchException e) {
+            System.err.println("JSch Error: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+
+    }
+
+    private Session createSftpSession() throws JSchException {
+        JSch jsch = new JSch();
+        Session session = jsch.getSession(sftpUser, sftpHost, sftpPort);
+        session.setPassword(sftpPassword);
+        session.setConfig("StrictHostKeyChecking", "no"); // Disable host key checking
+        session.connect();
+        return session;
+    }
+
+    private void closeSftpConnection(ChannelSftp channelSftp, Session session) {
+        if (channelSftp != null && channelSftp.isConnected()) {
+            channelSftp.disconnect();
+        }
+        if (session != null && session.isConnected()) {
+            session.disconnect();
+        }
     }
 }
 
