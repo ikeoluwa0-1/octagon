@@ -18,7 +18,6 @@ public class FeeProduct {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private LocalDateTime createdDate;
-    private LocalDateTime updatedDate;
 
     @ManyToOne
     @JoinColumn(name = "card_product_id", nullable = false)

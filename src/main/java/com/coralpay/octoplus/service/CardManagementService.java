@@ -88,7 +88,13 @@ public class CardManagementService {
     private String sftpPassword;
 
     @Value("${sftp.upload-dir}")
-    private String sftpBaseDir;
+    private String sftpUploadDir;
+
+    @Value("${sftp.processed-dir}")
+    private String sftpProcessedDir;
+
+    @Value("${sftp.unprocessed-dir}")
+    private String sftpUnprocessedDir;
 
     @Value("${file.same-server}")
     private Boolean sameServer;
@@ -418,7 +424,7 @@ public class CardManagementService {
 
         ChannelSftp channelSftp = (ChannelSftp) session.openChannel("sftp");
         channelSftp.connect();
-        channelSftp.cd(sftpBaseDir);
+        channelSftp.cd(sftpUploadDir);
 
         // Check if the file already exists
         try {
@@ -438,7 +444,7 @@ public class CardManagementService {
         return null; // No issues, return null so caller knows it's a success
     }
 
-    public CardFileResponse searchFiles(Long id) {
+    public CardFileResponse searchProcessedFiles(Long id) {
         CardFileResponse response = new CardFileResponse();
         List<CardFileResponse> fileList = new ArrayList<>();
         Session session = null;
@@ -455,7 +461,7 @@ public class CardManagementService {
             channelSftp.connect();
 
             // Navigate to the directory and list files
-            channelSftp.cd(sftpBaseDir);
+            channelSftp.cd(sftpProcessedDir);
             Vector<ChannelSftp.LsEntry> fileListEntries = channelSftp.ls(".");
 
             fileList = fileListEntries.stream()
@@ -476,7 +482,7 @@ public class CardManagementService {
         return response;
     }
 
-    public ResponseEntity<InputStreamResource> downloadFile(String fileName) {
+    public ResponseEntity<InputStreamResource> downloadProcessedFile(String fileName) {
         Session session = null;
         ChannelSftp channelSftp = null;
 
@@ -485,7 +491,76 @@ public class CardManagementService {
             channelSftp = (ChannelSftp) session.openChannel("sftp");
             channelSftp.connect();
 
-            String filePath = sftpBaseDir.endsWith("/") ? sftpBaseDir + fileName : sftpBaseDir + "/" + fileName;
+            String filePath = sftpProcessedDir.endsWith("/") ? sftpProcessedDir + fileName : sftpProcessedDir + "/" + fileName;
+            InputStream fileInputStream = channelSftp.get(filePath); // Get file as stream
+
+            // Set HTTP response headers
+            HttpHeaders headers = new HttpHeaders();
+            headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + fileName + "\"");
+
+            return ResponseEntity.ok()
+                    .headers(headers)
+                    .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                    .body(new InputStreamResource(fileInputStream));
+
+        } catch (SftpException e) {
+            System.err.println("SFTP Error: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        } catch (JSchException e) {
+            System.err.println("JSch Error: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+
+    }
+
+    public CardFileResponse searchUnprocessedFiles(Long id) {
+        CardFileResponse response = new CardFileResponse();
+        List<CardFileResponse> fileList = new ArrayList<>();
+        Session session = null;
+        ChannelSftp channelSftp = null;
+
+        FinancialInstitution financialInstitution = financialInstitutionRepository.findFinancialInstitutionById(id);
+        if (financialInstitution == null) {
+            return CardFileResponse.fromCodeAndDescription(ResponseCode.FAILED, "Invalid institutionId: " + id);
+        }
+
+        try {
+            session = createSftpSession();
+            channelSftp = (ChannelSftp) session.openChannel("sftp");
+            channelSftp.connect();
+
+            // Navigate to the directory and list files
+            channelSftp.cd(sftpUnprocessedDir);
+            Vector<ChannelSftp.LsEntry> fileListEntries = channelSftp.ls(".");
+
+            fileList = fileListEntries.stream()
+                    .filter(entry -> !entry.getAttrs().isDir() && entry.getFilename().contains(financialInstitution.getName()))
+                    .map(entry -> new CardFileResponse(
+                            //sftpBaseDir + "/" + entry.getFilename(),
+                            entry.getFilename(),
+                            entry.getAttrs().getMtimeString() // Unix timestamp format
+                    ))
+                    .toList(); // Use `.toList()` instead of `.collect(Collectors.toList())` (Java 16+)
+
+        } catch (SftpException | JSchException e) {
+            e.printStackTrace();
+        } finally {
+            closeSftpConnection(channelSftp, session);
+        }
+        response.setCardFileResponses(fileList);
+        return response;
+    }
+
+    public ResponseEntity<InputStreamResource> downloadUnprocessedFile(String fileName) {
+        Session session = null;
+        ChannelSftp channelSftp = null;
+
+        try {
+            session = createSftpSession();
+            channelSftp = (ChannelSftp) session.openChannel("sftp");
+            channelSftp.connect();
+
+            String filePath = sftpUnprocessedDir.endsWith("/") ? sftpUnprocessedDir + fileName : sftpUnprocessedDir + "/" + fileName;
             InputStream fileInputStream = channelSftp.get(filePath); // Get file as stream
 
             // Set HTTP response headers

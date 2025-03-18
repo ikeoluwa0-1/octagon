@@ -2,16 +2,19 @@ package com.coralpay.octoplus.service;
 
 import com.coralpay.octoplus.config.CustomUserDetailsService;
 import com.coralpay.octoplus.constants.ResponseCode;
+import com.coralpay.octoplus.dto.request.AddRemoveFeeProduct;
+import com.coralpay.octoplus.dto.request.FeeProductRequest;
 import com.coralpay.octoplus.dto.request.UpdateCardProductDto;
+import com.coralpay.octoplus.dto.response.CardFeeResponse;
 import com.coralpay.octoplus.dto.response.CardProductResponse;
 import com.coralpay.octoplus.dto.response.Response;
 import com.coralpay.octoplus.enums.ApprovalRequestType;
 import com.coralpay.octoplus.enums.ApprovalStatus;
-import com.coralpay.octoplus.model.ApprovalRequest;
-import com.coralpay.octoplus.model.CardProduct;
-import com.coralpay.octoplus.model.User;
+import com.coralpay.octoplus.model.*;
 import com.coralpay.octoplus.repository.ApprovalRequestRepository;
+import com.coralpay.octoplus.repository.CardFeeRepository;
 import com.coralpay.octoplus.repository.CardProductRepository;
+import com.coralpay.octoplus.repository.FeeProductRepository;
 import com.coralpay.octoplus.util.LoggerUtility;
 import com.coralpay.octoplus.util.RestClient;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -24,8 +27,12 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
+import javax.transaction.Transactional;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -34,10 +41,14 @@ public class CardProductService {
     private final ApprovalRequestRepository approvalRequestRepository;
     private final CustomUserDetailsService customUserDetailsService;
     private final CardProductRepository cardProductRepository;
+    private final CardFeeRepository cardFeeRepository;
+    private final FeeProductRepository feeProductRepository;
     private final ModelMapper modelMapper;
     private final RestClient restClient;
     @Value("${update.card.product.url}")
     private String updateCardProductUrl;
+    @Value("${add.remove.fee.url}")
+    private String addOrRemoveFeeUrl;
 
 
 
@@ -121,6 +132,17 @@ public class CardProductService {
             CardProduct cardProduct = cardProductRepository.findCardProductById(id);
             LoggerUtility.logInfo("findCardProduct", "Card Product details: " + cardProduct);
             modelMapper.map(cardProduct, cardProductResponse);
+            if (cardProduct.getFeeProducts() != null) {
+                // Fetching associated Card Fees via FeeProduct mapping
+                List<CardFeeResponse> cardFeeResponses = cardProduct.getFeeProducts().stream()
+                        .map(feeProduct -> new CardFeeResponse(
+                                feeProduct.getCardFee().getId(),
+                                feeProduct.getCardFee().getName()
+                        ))
+                        .collect(Collectors.toList());
+
+                cardProductResponse.setCardFees(cardFeeResponses);
+            }
             cardProductResponse.setResponseCode(ResponseCode.SUCCESSFUL);
             cardProductResponse.setResponseMessage("Successful");
         } catch (Exception e) {
@@ -157,6 +179,17 @@ public class CardProductService {
     private CardProductResponse cardProductResponse(CardProduct cardProduct) {
         CardProductResponse response = new CardProductResponse();
         modelMapper.map(cardProduct, response);
+        if (cardProduct.getFeeProducts() != null) {
+            // Fetching associated Card Fees via FeeProduct mapping
+            List<CardFeeResponse> cardFeeResponses = cardProduct.getFeeProducts().stream()
+                    .map(feeProduct -> new CardFeeResponse(
+                            feeProduct.getCardFee().getId(),
+                            feeProduct.getCardFee().getName()
+                    ))
+                    .collect(Collectors.toList());
+
+            response.setCardFees(cardFeeResponses);
+        }
         return response;
     }
 
@@ -190,5 +223,92 @@ public class CardProductService {
         cardProduct.setFeeAccount(response.getFeeAccount());
         cardProduct.setBankCode(response.getBankCode());
         return cardProduct;
+    }
+
+    @Transactional
+    public CardFeeResponse addOrRemoveFee(Long cardProductId, FeeProductRequest request) {
+        String action = request.getAction();
+        if (action == null || action.trim().isEmpty()) {
+            return CardFeeResponse.fromCodeAndDescription(ResponseCode.FAILED, "Invalid action: Action cannot be null or empty");
+        }
+
+        boolean isAdding;
+        if ("add".equalsIgnoreCase(action)) {
+            isAdding = true;
+        } else if ("remove".equalsIgnoreCase(action)) {
+            isAdding = false;
+        } else {
+            return CardFeeResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Invalid action: Must be 'add' or 'remove'");
+        }
+
+
+        CardProduct cardProduct = cardProductRepository.findCardProductById(cardProductId);
+        if (cardProduct == null) {
+            return CardFeeResponse.fromCodeAndDescription(ResponseCode.FAILED, "Invalid card product id: " + cardProductId);
+        }
+        String url = addOrRemoveFeeUrl.replace("{{id}}", cardProduct.getJcardCardProductId().toString());
+        LoggerUtility.logInfo("addOrRemoveFee", "Sending addOrRemoveFee request to Jcard. URL: " + url + ", Request: " + request.getFees());
+
+        try {
+            List<Long> jcardCardFeeIds = new ArrayList<>();
+            for (Long id : request.getFees()) {
+                Long jcardCardFeeId = cardFeeRepository.findJcardCardFeeIdById(id);
+                if (jcardCardFeeId == null) {
+                    return CardFeeResponse.fromCodeAndDescription(ResponseCode.FAILED, "Invalid card fee Id: " + id);
+                }
+                jcardCardFeeIds.add(jcardCardFeeId);
+            }
+
+            AddRemoveFeeProduct addRemoveFeeProduct = new AddRemoveFeeProduct();
+            addRemoveFeeProduct.setFees(jcardCardFeeIds);
+
+            LoggerUtility.logInfo("addOrRemoveFee", "Sending addOrRemoveFee Request: " + addRemoveFeeProduct);
+
+            restClient.defaultPut(url, addRemoveFeeProduct, new HashMap<>(), String.class);
+            LoggerUtility.logInfo("addOrRemoveFee", "Successfully sent addOrRemoveFee request to Jcard.");
+        } catch (Exception e) {
+            LoggerUtility.logError("addOrRemoveFee", "Error sending request to Jcard: " + e.getMessage());
+            return CardFeeResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "Error communicating with Jcard.");
+        }
+
+        try {
+            if (isAdding) {
+                List<FeeProduct> newFeeProducts = new ArrayList<>();
+
+                for (Long feeId : request.getFees()) {
+                    CardFee cardFee = cardFeeRepository.findCardFeeById(feeId);
+                    if (cardFee == null) {
+                        return CardFeeResponse.fromCodeAndDescription(ResponseCode.FAILED, "Card Fee not found for id: " + feeId);
+                    }
+
+                    if (feeProductRepository.existsByCardProductAndCardFee(cardProduct, cardFee)) {
+                        return CardFeeResponse.fromCodeAndDescription(ResponseCode.FAILED,
+                                "Fee Product already exists for card fee id = " + feeId + " and card product id = " + cardProductId);
+                    }
+
+                    FeeProduct feeProduct = new FeeProduct(cardProduct, cardFee);
+                    feeProduct.setCreatedDate(LocalDateTime.now());
+                    newFeeProducts.add(feeProduct);
+                }
+                feeProductRepository.saveAll(newFeeProducts);
+            } else {
+                List<CardFee> fees = cardFeeRepository.findAllById(request.getFees());
+                List<FeeProduct> existingFees = feeProductRepository.findByCardProductAndCardFeeIn(cardProduct, fees);
+                if (existingFees.size() != request.getFees().size()) {
+                    return CardFeeResponse.fromCodeAndDescription(ResponseCode.FAILED, "Some fees do not exist for removal.");
+                }
+                feeProductRepository.deleteAll(existingFees);
+
+//                int deletedCount = feeProductRepository.deleteByCardProductAndCardFeeIn(cardProduct, fees);
+//
+//                if (deletedCount == 0) {
+//                    return CardFeeResponse.fromCodeAndDescription(ResponseCode.FAILED, "Some fees do not exist for removal.");
+//                }
+            }
+            return CardFeeResponse.fromCodeAndDescription(ResponseCode.SUCCESSFUL, "Successful");
+        } catch (Exception e) {
+            LoggerUtility.logError("addOrRemoveFee", "Database operation failed: " + e.getMessage());
+            return CardFeeResponse.fromCodeAndDescription(ResponseCode.FAILED, "Unable to process fee update.");
+        }
     }
 }

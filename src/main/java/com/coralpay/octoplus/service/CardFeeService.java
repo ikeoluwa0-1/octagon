@@ -8,16 +8,15 @@ import com.coralpay.octoplus.dto.response.CardProductResponse;
 import com.coralpay.octoplus.dto.response.Response;
 import com.coralpay.octoplus.enums.ApprovalRequestType;
 import com.coralpay.octoplus.enums.ApprovalStatus;
-import com.coralpay.octoplus.model.*;
+import com.coralpay.octoplus.model.ApprovalRequest;
+import com.coralpay.octoplus.model.CardFee;
+import com.coralpay.octoplus.model.User;
 import com.coralpay.octoplus.repository.ApprovalRequestRepository;
 import com.coralpay.octoplus.repository.CardFeeRepository;
-import com.coralpay.octoplus.repository.CardProductRepository;
-import com.coralpay.octoplus.repository.FeeProductRepository;
 import com.coralpay.octoplus.util.LoggerUtility;
 import com.coralpay.octoplus.util.RestClient;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
-import org.json.JSONObject;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
@@ -28,10 +27,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
-import javax.transaction.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -43,8 +40,6 @@ public class CardFeeService {
     private final CardFeeRepository cardFeeRepository;
     private final ApprovalRequestRepository approvalRequestRepository;
     private final CustomUserDetailsService customUserDetailsService;
-    private final FeeProductRepository feeProductRepository;
-    private final CardProductRepository cardProductRepository;
     private final ModelMapper modelMapper;
     private final RestTemplate restTemplate;
     private final RestClient restClient;
@@ -52,8 +47,6 @@ public class CardFeeService {
     private String cardFeeCreateUrl;
     @Value("${update.card.fee.url}")
     private String cardFeeUpdateUrl;
-    @Value("${add.remove.fee.url}")
-    private String addOrRemoveFeeUrl;
 
     public CardFeeResponse initiateCreateFee(CardFeeRequest request) {
         User user = customUserDetailsService.getLoggedInUsername();
@@ -297,75 +290,5 @@ public class CardFeeService {
             cardFeeResponse.setCardProducts(cardProductResponses);
         }
 
-    }
-
-    @Transactional
-    public CardFeeResponse addOrRemoveFee(Long cardProductId, List<Long> feeIds, boolean isAdding) {
-        CardProduct cardProduct = cardProductRepository.findCardProductById(cardProductId);
-        if (cardProduct == null) {
-            return CardFeeResponse.fromCodeAndDescription(ResponseCode.FAILED, "Invalid card product.");
-        }
-        String url = addOrRemoveFeeUrl.replace("{{id}}", cardProduct.getJcardCardProductId().toString());
-        LoggerUtility.logInfo("addOrRemoveFee", "Sending addOrRemoveFee request to Jcard. URL: " + url + ", Request: " + feeIds);
-
-        try {
-            List<Long> jcardCardFeeIds = new ArrayList<>();
-            for (Long id : feeIds) {
-                Long jcardCardFeeId = cardFeeRepository.findJcardCardFeeIdById(id);
-                if (jcardCardFeeId == null) {
-                    return CardFeeResponse.fromCodeAndDescription(ResponseCode.FAILED, "jcardCardFeeId not found for feeId: " + id);
-                }
-                jcardCardFeeIds.add(jcardCardFeeId);
-            }
-
-            JSONObject requestObject = new JSONObject();
-            requestObject.put("fees", jcardCardFeeIds);
-            LoggerUtility.logInfo("addOrRemoveFee", "Sending addOrRemoveFee Request: " + requestObject);
-
-            restClient.defaultPut(url, requestObject, new HashMap<>(), String.class);
-            LoggerUtility.logInfo("addOrRemoveFee", "Successfully sent addOrRemoveFee request to Jcard.");
-        } catch (Exception e) {
-            LoggerUtility.logError("addOrRemoveFee", "Error sending request to Jcard: " + e.getMessage());
-            return CardFeeResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "Error communicating with Jcard.");
-        }
-
-        try {
-            if (isAdding) {
-                List<FeeProduct> newFeeProducts = new ArrayList<>();
-
-                for (Long feeId : feeIds) {
-                    CardFee cardFee = cardFeeRepository.findCardFeeById(feeId);
-                    if (cardFee == null) {
-                        return CardFeeResponse.fromCodeAndDescription(ResponseCode.FAILED, "Card Fee not found for id: " + feeId);
-                    }
-
-                    if (feeProductRepository.existsByCardProductAndCardFee(cardProduct, cardFee)) {
-                        return CardFeeResponse.fromCodeAndDescription(ResponseCode.FAILED,
-                                "Fee Product already exists for card fee id: " + feeId + " and card product id: " + cardProductId);
-                    }
-
-                    FeeProduct feeProduct = new FeeProduct(cardProduct, cardFee);
-                    newFeeProducts.add(feeProduct);
-                }
-                feeProductRepository.saveAll(newFeeProducts);
-            } else {
-                List<CardFee> fees = cardFeeRepository.findAllById(feeIds);
-                List<FeeProduct> existingFees = feeProductRepository.findByCardProductAndCardFeeIn(cardProduct, fees);
-                if (existingFees.size() != feeIds.size()) {
-                    return CardFeeResponse.fromCodeAndDescription(ResponseCode.FAILED, "Some fees do not exist for removal.");
-                }
-                feeProductRepository.deleteAll(existingFees);
-
-//                int deletedCount = feeProductRepository.deleteByCardProductAndCardFeeIn(cardProduct, fees);
-//
-//                if (deletedCount == 0) {
-//                    return CardFeeResponse.fromCodeAndDescription(ResponseCode.FAILED, "Some fees do not exist for removal.");
-//                }
-            }
-            return CardFeeResponse.fromCodeAndDescription(ResponseCode.SUCCESSFUL, "Request Successful.");
-        } catch (Exception e) {
-            LoggerUtility.logError("addOrRemoveFee", "Database operation failed: " + e.getMessage());
-            return CardFeeResponse.fromCodeAndDescription(ResponseCode.FAILED, "Unable to process fee update.");
-        }
     }
 }

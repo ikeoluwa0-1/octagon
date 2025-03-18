@@ -108,17 +108,32 @@ public class CardManagementController {
     }
 
     @PreAuthorize("hasAnyAuthority('INSTITUTION_ADMIN', 'INSTITUTION_USER', 'SUPER_ADMIN', 'API_USER')")
-    @GetMapping(value = "/cardfilelist")
-    @ApiOperation("Card File List")
-    public ResponseEntity<CardFileResponse> findCardFileList(@RequestParam Long institutionId) {
-        CardFileResponse response = cardManagementService.searchFiles(institutionId);
+    @GetMapping(value = "/getprocessedfile")
+    @ApiOperation("Processed Card File List")
+    public ResponseEntity<CardFileResponse> searchProcessedFiles(@RequestParam Long institutionId) {
+        CardFileResponse response = cardManagementService.searchProcessedFiles(institutionId);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @PreAuthorize("hasAnyAuthority('INSTITUTION_ADMIN', 'INSTITUTION_USER', 'SUPER_ADMIN', 'API_USER')")
-    @GetMapping("/downloadcardfile")
-    @ApiOperation("Download Card File")
-    public ResponseEntity<InputStreamResource> downloadFile(@RequestParam String fileName) {
-        return cardManagementService.downloadFile(fileName);
+    @GetMapping("/downloadprocessedfile")
+    @ApiOperation("Download Processed Card File")
+    public ResponseEntity<InputStreamResource> downloadProcessedFile(@RequestParam String fileName) {
+        return cardManagementService.downloadProcessedFile(fileName);
+    }
+
+    @PreAuthorize("hasAnyAuthority('INSTITUTION_ADMIN', 'INSTITUTION_USER', 'SUPER_ADMIN', 'API_USER')")
+    @GetMapping(value = "/getunprocessedfile")
+    @ApiOperation("Unprocessed Card File List")
+    public ResponseEntity<CardFileResponse> searchUnprocessedFiles(@RequestParam Long institutionId) {
+        CardFileResponse response = cardManagementService.searchUnprocessedFiles(institutionId);
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @PreAuthorize("hasAnyAuthority('INSTITUTION_ADMIN', 'INSTITUTION_USER', 'SUPER_ADMIN', 'API_USER')")
+    @GetMapping("/downloadunprocessedfile")
+    @ApiOperation("Download Unprocessed Card File")
+    public ResponseEntity<InputStreamResource> downloadUnprocessedFile(@RequestParam String fileName) {
+        return cardManagementService.downloadUnprocessedFile(fileName);
     }
 }

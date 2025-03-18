@@ -1,7 +1,9 @@
 package com.coralpay.octoplus.controller;
 
 
+import com.coralpay.octoplus.dto.request.FeeProductRequest;
 import com.coralpay.octoplus.dto.request.UpdateCardProductDto;
+import com.coralpay.octoplus.dto.response.CardFeeResponse;
 import com.coralpay.octoplus.dto.response.CardProductResponse;
 import com.coralpay.octoplus.dto.response.Response;
 import com.coralpay.octoplus.service.CardProductService;
@@ -12,6 +14,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+
+import javax.validation.Valid;
 
 @RequiredArgsConstructor
 @RestController
@@ -45,6 +49,16 @@ public class CardProductController {
                                              @RequestParam(defaultValue = "0") Integer page,
                                              @RequestParam(defaultValue = "10") Integer pageSize) {
         Response response = cardProductService.paginatedCardProduct(name, code, page, pageSize);
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'CORALPAY_ADMIN', 'CUSTOMER_SUPPORT', 'CORALPAY_USER')")
+    @PostMapping("/{cardProductId}/fees")
+    @ApiOperation("Add or Remove Card Product Fees")
+    public ResponseEntity<?> updateCardProductFees(@Valid @PathVariable Long cardProductId, @Valid @RequestBody FeeProductRequest request) {
+
+        boolean isAdding = "add".equalsIgnoreCase(request.getAction());
+        CardFeeResponse response = cardProductService.addOrRemoveFee(cardProductId,  request);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 }

@@ -50,6 +50,7 @@ public class CardProductResponse {
         private String bankCode;
         private List<String> transactionTypes;
         private List<CardProductResponse> cardProductResponses;
+        private List<CardFeeResponse> cardFees;
         private String errors;
         private String error;
 
