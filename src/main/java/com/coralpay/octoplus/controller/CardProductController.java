@@ -54,11 +54,10 @@ public class CardProductController {
 
     @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'CORALPAY_ADMIN', 'CUSTOMER_SUPPORT', 'CORALPAY_USER')")
     @PostMapping("/{cardProductId}/fees")
-    @ApiOperation("Add or Remove Card Product Fees")
-    public ResponseEntity<?> updateCardProductFees(@Valid @PathVariable Long cardProductId, @Valid @RequestBody FeeProductRequest request) {
+    @ApiOperation("Add Card Product Fees")
+    public ResponseEntity<?> addCardProductFees(@Valid @PathVariable Long cardProductId, @Valid @RequestBody FeeProductRequest request) {
 
-        boolean isAdding = "add".equalsIgnoreCase(request.getAction());
-        CardFeeResponse response = cardProductService.addOrRemoveFee(cardProductId,  request);
+        CardFeeResponse response = cardProductService.addCardProductFees(cardProductId,  request);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 }

@@ -2,7 +2,6 @@ package com.coralpay.octoplus.service;
 
 import com.coralpay.octoplus.config.CustomUserDetailsService;
 import com.coralpay.octoplus.constants.ResponseCode;
-import com.coralpay.octoplus.dto.request.AddRemoveFeeProduct;
 import com.coralpay.octoplus.dto.request.FeeProductRequest;
 import com.coralpay.octoplus.dto.request.UpdateCardProductDto;
 import com.coralpay.octoplus.dto.response.CardFeeResponse;
@@ -226,21 +225,7 @@ public class CardProductService {
     }
 
     @Transactional
-    public CardFeeResponse addOrRemoveFee(Long cardProductId, FeeProductRequest request) {
-        String action = request.getAction();
-        if (action == null || action.trim().isEmpty()) {
-            return CardFeeResponse.fromCodeAndDescription(ResponseCode.FAILED, "Invalid action: Action cannot be null or empty");
-        }
-
-        boolean isAdding;
-        if ("add".equalsIgnoreCase(action)) {
-            isAdding = true;
-        } else if ("remove".equalsIgnoreCase(action)) {
-            isAdding = false;
-        } else {
-            return CardFeeResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Invalid action: Must be 'add' or 'remove'");
-        }
-
+    public CardFeeResponse addCardProductFees(Long cardProductId, FeeProductRequest request) {
 
         CardProduct cardProduct = cardProductRepository.findCardProductById(cardProductId);
         if (cardProduct == null) {
@@ -259,12 +244,12 @@ public class CardProductService {
                 jcardCardFeeIds.add(jcardCardFeeId);
             }
 
-            AddRemoveFeeProduct addRemoveFeeProduct = new AddRemoveFeeProduct();
-            addRemoveFeeProduct.setFees(jcardCardFeeIds);
+            FeeProductRequest feeProductRequest = new FeeProductRequest();
+            feeProductRequest.setFees(jcardCardFeeIds);
 
-            LoggerUtility.logInfo("addOrRemoveFee", "Sending addOrRemoveFee Request: " + addRemoveFeeProduct);
+            LoggerUtility.logInfo("addOrRemoveFee", "Sending addOrRemoveFee Request: " + feeProductRequest);
 
-            restClient.defaultPut(url, addRemoveFeeProduct, new HashMap<>(), String.class);
+            restClient.defaultPut(url, feeProductRequest, new HashMap<>(), String.class);
             LoggerUtility.logInfo("addOrRemoveFee", "Successfully sent addOrRemoveFee request to Jcard.");
         } catch (Exception e) {
             LoggerUtility.logError("addOrRemoveFee", "Error sending request to Jcard: " + e.getMessage());
@@ -272,40 +257,27 @@ public class CardProductService {
         }
 
         try {
-            if (isAdding) {
-                List<FeeProduct> newFeeProducts = new ArrayList<>();
 
-                for (Long feeId : request.getFees()) {
-                    CardFee cardFee = cardFeeRepository.findCardFeeById(feeId);
-                    if (cardFee == null) {
-                        return CardFeeResponse.fromCodeAndDescription(ResponseCode.FAILED, "Card Fee not found for id: " + feeId);
-                    }
+            List<FeeProduct> newFeeProducts = new ArrayList<>();
 
-                    if (feeProductRepository.existsByCardProductAndCardFee(cardProduct, cardFee)) {
-                        return CardFeeResponse.fromCodeAndDescription(ResponseCode.FAILED,
-                                "Fee Product already exists for card fee id = " + feeId + " and card product id = " + cardProductId);
-                    }
-
-                    FeeProduct feeProduct = new FeeProduct(cardProduct, cardFee);
-                    feeProduct.setCreatedDate(LocalDateTime.now());
-                    newFeeProducts.add(feeProduct);
+            for (Long feeId : request.getFees()) {
+                CardFee cardFee = cardFeeRepository.findCardFeeById(feeId);
+                if (cardFee == null) {
+                    return CardFeeResponse.fromCodeAndDescription(ResponseCode.FAILED, "Card Fee not found for id: " + feeId);
                 }
+
+                if (feeProductRepository.existsByCardProductAndCardFee(cardProduct, cardFee)) {
+                    return CardFeeResponse.fromCodeAndDescription(ResponseCode.FAILED,
+                            "Fee Product already exists for card fee id = " + feeId + " and card product id = " + cardProductId);
+                }
+
+                FeeProduct feeProduct = new FeeProduct(cardProduct, cardFee);
+                feeProduct.setCreatedDate(LocalDateTime.now());
+                newFeeProducts.add(feeProduct);
+
                 feeProductRepository.saveAll(newFeeProducts);
-            } else {
-                List<CardFee> fees = cardFeeRepository.findAllById(request.getFees());
-                List<FeeProduct> existingFees = feeProductRepository.findByCardProductAndCardFeeIn(cardProduct, fees);
-                if (existingFees.size() != request.getFees().size()) {
-                    return CardFeeResponse.fromCodeAndDescription(ResponseCode.FAILED, "Some fees do not exist for removal.");
-                }
-                feeProductRepository.deleteAll(existingFees);
-
-//                int deletedCount = feeProductRepository.deleteByCardProductAndCardFeeIn(cardProduct, fees);
-//
-//                if (deletedCount == 0) {
-//                    return CardFeeResponse.fromCodeAndDescription(ResponseCode.FAILED, "Some fees do not exist for removal.");
-//                }
             }
-            return CardFeeResponse.fromCodeAndDescription(ResponseCode.SUCCESSFUL, "Successful");
+            return CardFeeResponse.fromCodeAndDescription(ResponseCode.SUCCESSFUL, "Card Product Fee added Successfully");
         } catch (Exception e) {
             LoggerUtility.logError("addOrRemoveFee", "Database operation failed: " + e.getMessage());
             return CardFeeResponse.fromCodeAndDescription(ResponseCode.FAILED, "Unable to process fee update.");

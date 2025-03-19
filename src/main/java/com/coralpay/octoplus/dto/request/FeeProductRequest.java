@@ -15,5 +15,4 @@ import java.util.List;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class FeeProductRequest {
     private List<Long> fees;
-    private String action;
 }
