@@ -63,7 +63,7 @@ public interface TransactionRecordRepository extends JpaRepository<TransactionRe
     @Query("SELECT SUM(t.transactionAmount) FROM TransactionRecord t " +
             "WHERE t.createdAt >= :date " +
             "AND (:institutionId IS NULL OR t.institutionId = :institutionId) " +
-            "AND t.status = 'SUCCESS'")
+            "AND t.status = 'SUCCESSFUL'")
     BigDecimal getTotalSuccessfulToday(@Param("date")LocalDateTime date,
                                        @Param("institutionId")Long institutionId);
 
@@ -78,7 +78,7 @@ public interface TransactionRecordRepository extends JpaRepository<TransactionRe
     @Query("SELECT COUNT(t) FROM TransactionRecord t " +
             "WHERE t.createdAt >= :date " +
             "AND (:institutionId IS NULL OR t.institutionId = :institutionId) " +
-            "AND t.status = 'SUCCESS'")
+            "AND t.status = 'SUCCESSFUL'")
     Long getSuccessfulTodayCount(@Param("date")LocalDateTime date,
                                  @Param("institutionId")Long institutionId);
 
@@ -92,7 +92,7 @@ public interface TransactionRecordRepository extends JpaRepository<TransactionRe
 
     @Query("SELECT SUM(t.transactionAmount) FROM TransactionRecord t " +
             "WHERE FUNCTION('DAYOFWEEK', t.createdAt) = :day " +
-            "AND t.status = 'SUCCESS'" +
+            "AND t.status = 'SUCCESSFUL'" +
             "AND (:institutionId IS NULL OR t.institutionId = :institutionId) " +
             "AND t.createdAt BETWEEN :startOfWeek AND :endOfWeek")
     BigDecimal sumAmountByDayOfWeekAndStatus(@Param("day")int day,
@@ -102,7 +102,7 @@ public interface TransactionRecordRepository extends JpaRepository<TransactionRe
 
     @Query("SELECT SUM(t.transactionAmount) FROM TransactionRecord t " +
             "WHERE CEIL(DAYOFMONTH(t.createdAt) / 7) = :week " +
-            "AND t.status = 'SUCCESS' " +
+            "AND t.status = 'SUCCESSFUL' " +
             "AND (:institutionId IS NULL OR t.institutionId = :institutionId) " +
             "AND YEAR(t.createdAt) = :year " +
             "AND MONTH(t.createdAt) = :month")
