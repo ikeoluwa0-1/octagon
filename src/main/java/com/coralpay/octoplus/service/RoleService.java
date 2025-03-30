@@ -19,8 +19,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -99,22 +102,34 @@ public class RoleService {
         RoleResponse roleResponse = new RoleResponse();
 
         try{
-            List<Role> roles = roleRepository.findAll();
+            User user = customUserDetailsService.getLoggedInUsername();
+            Set<String> userRoles = user.getRoles().stream()
+                    .map(Role::getName)
+                    .collect(Collectors.toSet());
+
+            boolean isRestrictedUser = !Collections.disjoint(userRoles, Set.of("INSTITUTION_ADMIN", "INSTITUTION_USER"));
+
+            List<Role> roles;
+            if (isRestrictedUser) {
+                roles = roleRepository.findByNameIn(Set.of("MAKER", "CHECKER", "INSTITUTION_ADMIN", "INSTITUTION_USER"));
+            } else {
+                roles = roleRepository.findAll();
+            }
+
             List<RoleResponse> roleResponses =  roles.stream()
                     .map(role -> RoleResponse.fromRole(role, null, null))
                     .toList();
 
+            LoggerUtility.logInfo("getAllRoles", "Role list fetched successfully");
             roleResponse.setResponseCode(ResponseCode.SUCCESSFUL);
             roleResponse.setResponseMessage("Successful");
             roleResponse.setRoles(roleResponses);
-            LoggerUtility.logInfo("getAllRoles", "Role list fetched successfully");
-        } catch (Exception e) {
-            LoggerUtility.logError("getAllRoles", "Error encountered while trying to get role list "+ e);
-            roleResponse = RoleResponse.fromCodeAndDescription(ResponseCode.FAILED, "Unable to get role list");
+            return roleResponse;
 
+        } catch (Exception e) {
+            LoggerUtility.logError("getAllRoles", "Error encountered while trying to get role list: " + e);
+            return RoleResponse.fromCodeAndDescription(ResponseCode.FAILED, "Unable to get role list");
         }
-        LoggerUtility.logInfo("getAllRoles", "Role List: " + roleResponse);
-        return roleResponse;
     }
 
     public RoleResponse initiateUpdateRole(RoleRequest request) {

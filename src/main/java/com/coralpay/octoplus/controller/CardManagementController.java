@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 @RequiredArgsConstructor
 @RestController
@@ -77,8 +78,9 @@ public class CardManagementController {
             @RequestParam(value = "offset", required = false, defaultValue = "0") Long offset
     ) {
         GetCardsRequest getCardsRequest = new GetCardsRequest();
+        LocalDateTime endNewDate = endEmbossingDate.with(LocalTime.MAX);
         getCardsRequest.setStartEmbossingDate(startEmbossingDate);
-        getCardsRequest.setEndEmbossingDate(endEmbossingDate);
+        getCardsRequest.setEndEmbossingDate(endNewDate);
         getCardsRequest.setLimit(limit);
         getCardsRequest.setOffset(offset);
 

@@ -32,10 +32,7 @@ import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.DayOfWeek;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.OffsetDateTime;
+import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.TemporalAdjusters;
@@ -155,8 +152,9 @@ public class TransactionService {
         try {
             Pageable pageable = PageRequest.of(page, pageSize, Sort.by(Sort.Direction.DESC, "id"));
 
+            LocalDateTime endNewDate = endDate.with(LocalTime.MAX);
             Page<TransactionRecord> pagedResult = transactionRecordRepository.searchTransactions(
-                    institutionId, accountType, token, cardNo, eventType, stan, status, rrn, startDate, endDate, pageable);
+                    institutionId, accountType, token, cardNo, eventType, stan, status, rrn, startDate, endNewDate, pageable);
 
             LoggerUtility.logInfo("paginatedTransactionRecords", "Transaction Record size is: " + pagedResult.getTotalElements());
 
@@ -197,9 +195,10 @@ public class TransactionService {
                                                                  String status, String rrn, LocalDateTime startDate,
                                                                  LocalDateTime endDate, int offset, int pageSize) {
 
+        LocalDateTime endNewDate = endDate.with(LocalTime.MAX);
         List<Object[]> rows = transactionRecordRepository.getFilteredTransactionRecords(
                 institutionId, accountType, token, cardNo, eventType, stan, status, rrn,
-                startDate, endDate, offset, pageSize);
+                startDate, endNewDate, offset, pageSize);
 
         List<TransactionRecord> results = new ArrayList<>();
 
