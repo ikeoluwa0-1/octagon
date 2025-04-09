@@ -152,7 +152,10 @@ public class TransactionService {
         try {
             Pageable pageable = PageRequest.of(page, pageSize, Sort.by(Sort.Direction.DESC, "id"));
 
-            LocalDateTime endNewDate = endDate.with(LocalTime.MAX);
+            LocalDateTime endNewDate = null;
+            if (endDate != null) {
+                endNewDate = endDate.with(LocalTime.MAX);
+            }
             Page<TransactionRecord> pagedResult = transactionRecordRepository.searchTransactions(
                     institutionId, accountType, token, cardNo, eventType, stan, status, rrn, startDate, endNewDate, pageable);
 
@@ -195,7 +198,10 @@ public class TransactionService {
                                                                  String status, String rrn, LocalDateTime startDate,
                                                                  LocalDateTime endDate, int offset, int pageSize) {
 
-        LocalDateTime endNewDate = endDate.with(LocalTime.MAX);
+        LocalDateTime endNewDate = null;
+        if (endDate != null) {
+            endNewDate = endDate.with(LocalTime.MAX);
+        }
         List<Object[]> rows = transactionRecordRepository.getFilteredTransactionRecords(
                 institutionId, accountType, token, cardNo, eventType, stan, status, rrn,
                 startDate, endNewDate, offset, pageSize);

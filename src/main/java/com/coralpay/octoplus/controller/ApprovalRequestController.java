@@ -17,6 +17,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 
 @RequiredArgsConstructor
@@ -78,7 +79,7 @@ public class ApprovalRequestController {
 
         if (endDate != null) {
             try {
-                endDateTIme = LocalDateTime.parse(endDate);
+                endDateTIme = LocalDateTime.parse(endDate).with(LocalTime.MAX);
             }catch (DateTimeParseException e) {
                 ApprovalResponseDto response = ApprovalResponseDto.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Invalid end date");
                 return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
@@ -116,7 +117,7 @@ public class ApprovalRequestController {
 
         if (endDate != null) {
             try {
-                endDateTIme = LocalDateTime.parse(endDate);
+                endDateTIme = LocalDateTime.parse(endDate).with(LocalTime.MAX);
             }catch (DateTimeParseException e) {
                 ApprovalResponseDto response = ApprovalResponseDto.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Invalid end date");
                 return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
