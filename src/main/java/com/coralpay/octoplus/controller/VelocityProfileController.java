@@ -1,7 +1,7 @@
 package com.coralpay.octoplus.controller;
 
 
-import com.coralpay.octoplus.dto.request.UpdateVelocityProfileDto;
+import com.coralpay.octoplus.dto.request.VelocityProfileRequest;
 import com.coralpay.octoplus.dto.response.Response;
 import com.coralpay.octoplus.dto.response.VelocityProfileResponse;
 import com.coralpay.octoplus.service.VelocityProfileService;
@@ -22,9 +22,17 @@ public class VelocityProfileController {
     private final VelocityProfileService velocityProfileService;
 
     @PreAuthorize("hasAnyAuthority('MAKER')")
+    @PostMapping(value = "/initiatecreatevelocityprofile")
+    @ApiOperation("Initiate Create Velocity Profile")
+    public ResponseEntity<VelocityProfileResponse> createVelocityProfile(@RequestBody VelocityProfileRequest request) {
+        VelocityProfileResponse response = velocityProfileService.initiateCreateVelocityProfile(request);
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @PreAuthorize("hasAnyAuthority('MAKER')")
     @PostMapping(value = "/initiateupdatevelocityprofile")
     @ApiOperation("Initiate Update Velocity Profile")
-    public ResponseEntity<VelocityProfileResponse> initiateUpdateVelocityProfile(@RequestBody UpdateVelocityProfileDto request) {
+    public ResponseEntity<VelocityProfileResponse> initiateUpdateVelocityProfile(@RequestBody VelocityProfileRequest request) {
         VelocityProfileResponse response = velocityProfileService.initiateUpdateVelocityProfile(request);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }

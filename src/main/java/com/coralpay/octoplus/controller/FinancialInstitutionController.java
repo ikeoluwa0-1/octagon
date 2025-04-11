@@ -3,7 +3,6 @@ package com.coralpay.octoplus.controller;
 
 import com.coralpay.octoplus.dto.request.FinancialInstitutionRequest;
 import com.coralpay.octoplus.dto.request.ToggleStatusRequest;
-import com.coralpay.octoplus.dto.request.UpdateFinancialInstitutionDto;
 import com.coralpay.octoplus.dto.response.FinancialInstitutionResponse;
 import com.coralpay.octoplus.dto.response.Response;
 import com.coralpay.octoplus.service.FinancialInstitutionService;
@@ -36,7 +35,7 @@ public class FinancialInstitutionController {
     @PreAuthorize("hasAnyAuthority('MAKER')")
     @PostMapping(value = "/initiateupdateinstitution")
     @ApiOperation("Initiate Update Institution")
-    public ResponseEntity<FinancialInstitutionResponse> initiateUpdateInstitution(@RequestBody UpdateFinancialInstitutionDto request) {
+    public ResponseEntity<FinancialInstitutionResponse> initiateUpdateInstitution(@RequestBody FinancialInstitutionRequest request) {
         FinancialInstitutionResponse response = financialInstitutionService.initiateUpdateInstitution(request);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
@@ -50,14 +49,24 @@ public class FinancialInstitutionController {
     }
 
     @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'CORALPAY_ADMIN', 'CUSTOMER_SUPPORT', 'CORALPAY_USER')")
-    @GetMapping(value = "/list")
-    @ApiOperation("Get all Institutions")
-    public ResponseEntity<?> listInstitution(@RequestParam(required = false) String name,
+    @GetMapping(value = "/paginatedlist")
+    @ApiOperation("Get all Paginated Institutions")
+    public ResponseEntity<?> paginatedInstitution(@RequestParam(required = false) String name,
                                              @RequestParam(required = false) String bin,
                                              @RequestParam(required = false) String institutionCode,
                                              @RequestParam(defaultValue = "0") Integer page,
                                              @RequestParam(defaultValue = "10") Integer pageSize) {
         Response response = financialInstitutionService.paginatedInstitution(name, bin, institutionCode, page, pageSize);
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'CORALPAY_ADMIN', 'CUSTOMER_SUPPORT', 'CORALPAY_USER')")
+    @GetMapping(value = "/list")
+    @ApiOperation("Get all Institutions")
+    public ResponseEntity<?> listInstitution(@RequestParam(required = false) String name,
+                                             @RequestParam(required = false) String bin,
+                                             @RequestParam(required = false) String institutionCode){
+        Response response = financialInstitutionService.listInstitution(name, bin, institutionCode);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 

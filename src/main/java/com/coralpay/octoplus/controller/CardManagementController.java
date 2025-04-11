@@ -112,8 +112,10 @@ public class CardManagementController {
     @PreAuthorize("hasAnyAuthority('INSTITUTION_ADMIN', 'INSTITUTION_USER', 'SUPER_ADMIN', 'API_USER')")
     @GetMapping(value = "/getprocessedfile")
     @ApiOperation("Processed Card File List")
-    public ResponseEntity<CardFileResponse> searchProcessedFiles(@RequestParam Long institutionId) {
-        CardFileResponse response = cardManagementService.searchProcessedFiles(institutionId);
+    public ResponseEntity<?> searchProcessedFiles(@RequestParam Long institutionId,
+                                                  @RequestParam(defaultValue = "0") Integer page,
+                                                  @RequestParam(defaultValue = "10") Integer pageSize) {
+        Response response = cardManagementService.searchProcessedFiles(institutionId, page, pageSize);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
@@ -127,8 +129,10 @@ public class CardManagementController {
     @PreAuthorize("hasAnyAuthority('INSTITUTION_ADMIN', 'INSTITUTION_USER', 'SUPER_ADMIN', 'API_USER')")
     @GetMapping(value = "/getunprocessedfile")
     @ApiOperation("Unprocessed Card File List")
-    public ResponseEntity<CardFileResponse> searchUnprocessedFiles(@RequestParam Long institutionId) {
-        CardFileResponse response = cardManagementService.searchUnprocessedFiles(institutionId);
+    public ResponseEntity<?> searchUnprocessedFiles(@RequestParam Long institutionId,
+                                                                   @RequestParam(defaultValue = "0") Integer page,
+                                                                   @RequestParam(defaultValue = "10") Integer pageSize) {
+        Response response = cardManagementService.searchUnprocessedFiles(institutionId, page, pageSize);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 

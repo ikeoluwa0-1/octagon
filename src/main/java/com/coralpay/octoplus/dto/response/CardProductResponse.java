@@ -53,6 +53,8 @@ public class CardProductResponse {
         private List<CardFeeResponse> cardFees;
         private String errors;
         private String error;
+        private String panStart;
+        private String panEnd;
 
         public static CardProductResponse fromCodeAndDescription(String code, String description) {
                 CardProductResponse cardProductResponse = new CardProductResponse();

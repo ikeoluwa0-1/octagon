@@ -1,8 +1,8 @@
 package com.coralpay.octoplus.controller;
 
 
+import com.coralpay.octoplus.dto.request.CardProductRequest;
 import com.coralpay.octoplus.dto.request.FeeProductRequest;
-import com.coralpay.octoplus.dto.request.UpdateCardProductDto;
 import com.coralpay.octoplus.dto.response.CardFeeResponse;
 import com.coralpay.octoplus.dto.response.CardProductResponse;
 import com.coralpay.octoplus.dto.response.Response;
@@ -26,9 +26,17 @@ public class CardProductController {
     private final CardProductService cardProductService;
 
     @PreAuthorize("hasAnyAuthority('MAKER')")
+    @PostMapping(value = "/initiatecreatecardproduct")
+    @ApiOperation("Initiate Create Card Product")
+    public ResponseEntity<CardProductResponse> createCardProduct(@RequestBody CardProductRequest request) {
+        CardProductResponse response = cardProductService.initiateCreateCardProduct(request);
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @PreAuthorize("hasAnyAuthority('MAKER')")
     @PostMapping(value = "/initiateupdatecardproduct")
-    @ApiOperation("Initiate Update Institution")
-    public ResponseEntity<CardProductResponse> initiateUpdateCardProduct(@RequestBody UpdateCardProductDto request) {
+    @ApiOperation("Initiate Update Card Product")
+    public ResponseEntity<CardProductResponse> initiateUpdateCardProduct(@RequestBody CardProductRequest request) {
         CardProductResponse response = cardProductService.initiateUpdateCardProduct(request);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }

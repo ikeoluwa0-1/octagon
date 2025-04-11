@@ -156,6 +156,11 @@ public class TransactionService {
             if (endDate != null) {
                 endNewDate = endDate.with(LocalTime.MAX);
             }
+
+            if (cardNo != null) {
+                cardNo = cardNo.length() <= 8 ? cardNo : cardNo.substring(0, 8);
+            }
+
             Page<TransactionRecord> pagedResult = transactionRecordRepository.searchTransactions(
                     institutionId, accountType, token, cardNo, eventType, stan, status, rrn, startDate, endNewDate, pageable);
 
@@ -202,6 +207,11 @@ public class TransactionService {
         if (endDate != null) {
             endNewDate = endDate.with(LocalTime.MAX);
         }
+
+        if (cardNo != null) {
+            cardNo = cardNo.length() <= 8 ? cardNo : cardNo.substring(0, 8);
+        }
+
         List<Object[]> rows = transactionRecordRepository.getFilteredTransactionRecords(
                 institutionId, accountType, token, cardNo, eventType, stan, status, rrn,
                 startDate, endNewDate, offset, pageSize);

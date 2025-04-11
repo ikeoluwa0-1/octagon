@@ -73,13 +73,12 @@ public class ApprovalRequestService {
         ObjectMapper objectMapper = new ObjectMapper();
 
         return switch (approvalRequest.getRequestType()) {
-            case CREATE_INSTITUTION -> handleInstitutionApproval(approvalRequest, authorizer, objectMapper);
-            case UPDATE_INSTITUTION -> handleUpdateInstitutionApproval(approvalRequest, authorizer, objectMapper);
+            case CREATE_INSTITUTION, UPDATE_INSTITUTION -> handleInstitutionApproval(approvalRequest, authorizer, objectMapper);
             case CREATE_ROLE, UPDATE_ROLE -> handleRoleApproval(approvalRequest, authorizer, objectMapper);
             case CREATE_PERMISSION, UPDATE_PERMISSION -> handlePermissionApproval(approvalRequest, authorizer, objectMapper);
             case CREATE_USER, UPDATE_USER -> handleUserApproval(approvalRequest, authorizer, objectMapper);
-            case UPDATE_CARD_PRODUCT -> handleCardProductApproval(approvalRequest, authorizer, objectMapper);
-            case UPDATE_VELOCITY_PROFILE -> handleVelocityProfileApproval(approvalRequest, authorizer, objectMapper);
+            case CREATE_CARD_PRODUCT, UPDATE_CARD_PRODUCT -> handleCardProductApproval(approvalRequest, authorizer, objectMapper);
+            case CREATE_VELOCITY_PROFILE, UPDATE_VELOCITY_PROFILE -> handleVelocityProfileApproval(approvalRequest, authorizer, objectMapper);
             case CREATE_CARD_FEE, UPDATE_CARD_FEE -> handleCardFeeApproval(approvalRequest, authorizer, objectMapper);
             default ->
                     ApprovalResponseDto.fromCodeAndDescription(ResponseCode.REQUESTED_FUNCTION_NOT_SUPPORTED, "Unsupported request type.");
@@ -88,37 +87,26 @@ public class ApprovalRequestService {
 
     private ApprovalResponseDto handleInstitutionApproval(ApprovalRequest approvalRequest, String authorizer, ObjectMapper objectMapper) throws IOException {
         FinancialInstitutionRequest institutionRequest = objectMapper.readValue(approvalRequest.getRequestPayload(), FinancialInstitutionRequest.class);
-        FinancialInstitutionResponse response = new FinancialInstitutionResponse();
-        if (approvalRequest.getRequestType() == ApprovalRequestType.CREATE_INSTITUTION) {
-            response = financialInstitutionService.createInstitution(institutionRequest);
-        }
-        return buildApprovalResponse(approvalRequest, authorizer, response.getResponseCode(), response.getResponseMessage());
-    }
+        FinancialInstitutionResponse response = (approvalRequest.getRequestType() == ApprovalRequestType.CREATE_INSTITUTION)
+                ? financialInstitutionService.createInstitution(institutionRequest)
+                : financialInstitutionService.updateInstitution(institutionRequest);
 
-    private ApprovalResponseDto handleUpdateInstitutionApproval(ApprovalRequest approvalRequest, String authorizer, ObjectMapper objectMapper) throws IOException {
-        UpdateFinancialInstitutionDto institutionRequest = objectMapper.readValue(approvalRequest.getRequestPayload(), UpdateFinancialInstitutionDto.class);
-        FinancialInstitutionResponse response = new FinancialInstitutionResponse();
-        if (approvalRequest.getRequestType() == ApprovalRequestType.UPDATE_INSTITUTION) {
-            response = financialInstitutionService.updateInstitution(institutionRequest);
-        }
         return buildApprovalResponse(approvalRequest, authorizer, response.getResponseCode(), response.getResponseMessage());
     }
 
     private ApprovalResponseDto handleCardProductApproval(ApprovalRequest approvalRequest, String authorizer, ObjectMapper objectMapper) throws IOException {
-        UpdateCardProductDto cardProductRequest = objectMapper.readValue(approvalRequest.getRequestPayload(), UpdateCardProductDto.class);
-        CardProductResponse response = new CardProductResponse();
-        if (approvalRequest.getRequestType() == ApprovalRequestType.UPDATE_CARD_PRODUCT) {
-            response = cardProductService.updateCardProduct(cardProductRequest);
-        }
+        CardProductRequest cardProductRequest = objectMapper.readValue(approvalRequest.getRequestPayload(), CardProductRequest.class);
+        CardProductResponse response = (approvalRequest.getRequestType() == ApprovalRequestType.CREATE_CARD_PRODUCT)
+                ? cardProductService.createCardProduct(cardProductRequest)
+                : cardProductService.updateCardProduct(cardProductRequest);
         return buildApprovalResponse(approvalRequest, authorizer, response.getResponseCode(), response.getResponseMessage());
     }
 
     private ApprovalResponseDto handleVelocityProfileApproval(ApprovalRequest approvalRequest, String authorizer, ObjectMapper objectMapper) throws IOException {
-        UpdateVelocityProfileDto velocityProfileRequest = objectMapper.readValue(approvalRequest.getRequestPayload(), UpdateVelocityProfileDto.class);
-        VelocityProfileResponse response = new VelocityProfileResponse();
-        if (approvalRequest.getRequestType() == ApprovalRequestType.UPDATE_VELOCITY_PROFILE) {
-            response = velocityProfileService.updateVelocityProfile(velocityProfileRequest);
-        }
+        VelocityProfileRequest velocityProfileRequest = objectMapper.readValue(approvalRequest.getRequestPayload(), VelocityProfileRequest.class);
+        VelocityProfileResponse response = (approvalRequest.getRequestType() == ApprovalRequestType.CREATE_VELOCITY_PROFILE)
+                ? velocityProfileService.createVelocityProfile(velocityProfileRequest)
+                : velocityProfileService.updateVelocityProfile(velocityProfileRequest);
         return buildApprovalResponse(approvalRequest, authorizer, response.getResponseCode(), response.getResponseMessage());
     }
 

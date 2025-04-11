@@ -1,6 +1,7 @@
 package com.coralpay.octoplus.controller;
 
 import com.coralpay.octoplus.dto.request.LoginRequest;
+import com.coralpay.octoplus.dto.request.RefreshRequest;
 import com.coralpay.octoplus.dto.response.LoginResponse;
 import com.coralpay.octoplus.dto.response.TokenResponse;
 import com.coralpay.octoplus.service.AuthService;
@@ -33,6 +34,13 @@ public class AuthController {
     @ApiOperation("Get Access Token for Integration Users")
     public ResponseEntity<?> accessToken(@RequestBody LoginRequest loginRequest) {
         TokenResponse tokenResponse = authService.accessToken(loginRequest);
+        return new ResponseEntity<>(tokenResponse, HttpStatus.OK);
+    }
+
+    @PostMapping("/refresh")
+    @ApiOperation("Get Refresh Token")
+    public ResponseEntity<?> refresh(@RequestBody RefreshRequest request) {
+        TokenResponse tokenResponse = authService.refresh(request.getRefreshToken());
         return new ResponseEntity<>(tokenResponse, HttpStatus.OK);
     }
 

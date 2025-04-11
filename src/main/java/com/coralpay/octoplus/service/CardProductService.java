@@ -2,8 +2,8 @@ package com.coralpay.octoplus.service;
 
 import com.coralpay.octoplus.config.CustomUserDetailsService;
 import com.coralpay.octoplus.constants.ResponseCode;
+import com.coralpay.octoplus.dto.request.CardProductRequest;
 import com.coralpay.octoplus.dto.request.FeeProductRequest;
-import com.coralpay.octoplus.dto.request.UpdateCardProductDto;
 import com.coralpay.octoplus.dto.response.CardFeeResponse;
 import com.coralpay.octoplus.dto.response.CardProductResponse;
 import com.coralpay.octoplus.dto.response.Response;
@@ -24,7 +24,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
 
 import javax.transaction.Transactional;
 import java.time.LocalDateTime;
@@ -44,14 +46,80 @@ public class CardProductService {
     private final FeeProductRepository feeProductRepository;
     private final ModelMapper modelMapper;
     private final RestClient restClient;
+    private final RestTemplate restTemplate;
+    @Value("${create.card.product.url}")
+    private String createCardProductUrl;
     @Value("${update.card.product.url}")
     private String updateCardProductUrl;
     @Value("${add.remove.fee.url}")
     private String addOrRemoveFeeUrl;
 
 
+    public CardProductResponse initiateCreateCardProduct(CardProductRequest request) {
+        User user = customUserDetailsService.getLoggedInUsername();
+        String initiator = user.getFirstname() + " " + user.getLastname();
 
-    public CardProductResponse initiateUpdateCardProduct(UpdateCardProductDto request) {
+        // Check if the Card Product already exists
+        if (cardProductRepository.findByNameAndCode(request.getName(), request.getCode()) != null) {
+            return CardProductResponse.fromCodeAndDescription(ResponseCode.DUPLICATE_OR_CONFLICT, "Card Product already exists");
+        }
+
+        try {
+
+            ApprovalRequest approvalRequest = new ApprovalRequest();
+            approvalRequest.setRequestType(ApprovalRequestType.CREATE_CARD_PRODUCT);
+            approvalRequest.setRequestPayload(new ObjectMapper().writeValueAsString(request));
+            approvalRequest.setInitiator(initiator);
+            approvalRequest.setStatus(ApprovalStatus.PENDING);
+            approvalRequest.setCreatedDate(LocalDateTime.now());
+            approvalRequest.setInstitutionId(user.getInstitutionId());
+            approvalRequestRepository.save(approvalRequest);
+
+            return CardProductResponse.fromCodeAndDescription(ResponseCode.SUCCESSFUL, "Request submitted for approval.");
+        } catch (Exception e) {
+            LoggerUtility.logError("initiateCreateCardProduct", "Error while submitting create card product request: " + e.getMessage());
+            return CardProductResponse.fromCodeAndDescription(ResponseCode.FAILED, "Failed to submit request.");
+        }
+    }
+
+    public CardProductResponse createCardProduct(CardProductRequest request) {
+
+        if (cardProductRepository.findByNameAndCode(request.getName(), request.getCode()) != null) {
+            return CardProductResponse.fromCodeAndDescription(ResponseCode.DUPLICATE_OR_CONFLICT, "Card Product already exists");
+        }
+
+        CardProductResponse cardProductResponse;
+
+        try {
+            LoggerUtility.logInfo("CreateCardProductJcard", "Sending Create Card product to Jcard. URL: " + createCardProductUrl + ", Request: " + request);
+            ResponseEntity<String> rawResponse = restTemplate.postForEntity(createCardProductUrl, request, String.class);
+            LoggerUtility.logInfo("CreateCardProductJcard", "Raw Create Card product from Jcard: " + rawResponse.getBody());
+            ObjectMapper objectMapper = new ObjectMapper();
+            cardProductResponse = objectMapper.readValue(rawResponse.getBody(), CardProductResponse.class);
+        } catch (Exception e) {
+            LoggerUtility.logError("CreateCardProductJcard", "Error sending Create Card product to Jcard URL: " + createCardProductUrl + ". Error: " + e.getMessage());
+            return CardProductResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "Error sending Create Card product to Jcard");
+        }
+
+        try {
+
+            CardProduct cardProduct = new CardProduct();
+            cardProduct.setInstitutionId(request.getInstitutionId());
+            cardProduct = mapResponseToEntity(cardProductResponse, cardProduct);
+            cardProduct.setCreatedDate(LocalDateTime.now());
+            cardProductRepository.save(cardProduct);
+            modelMapper.map(cardProduct, cardProductResponse);
+            cardProductResponse.setResponseCode(ResponseCode.SUCCESSFUL);
+            cardProductResponse.setResponseMessage("Successful");
+            LoggerUtility.logInfo("createCardProduct", "Card Product created: " + cardProduct);
+            return cardProductResponse;
+        } catch (Exception e) {
+            LoggerUtility.logError("createCardProduct", "Error creating Card Product: " + e.getMessage());
+            return CardProductResponse.fromCodeAndDescription(ResponseCode.FAILED, "Unable to create Card Product");
+        }
+    }
+
+    public CardProductResponse initiateUpdateCardProduct(CardProductRequest request) {
         User user = customUserDetailsService.getLoggedInUsername();
         String initiator = user.getFirstname() + " " + user.getLastname();
 
@@ -81,7 +149,7 @@ public class CardProductService {
         }
     }
 
-    public CardProductResponse updateCardProduct(UpdateCardProductDto request) {
+    public CardProductResponse updateCardProduct(CardProductRequest request) {
 
         if (request.getId() == null) {
             return CardProductResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "id is required");
@@ -221,6 +289,8 @@ public class CardProductService {
         cardProduct.setIssuedAccount(response.getIssuedAccount());
         cardProduct.setFeeAccount(response.getFeeAccount());
         cardProduct.setBankCode(response.getBankCode());
+        cardProduct.setPanStart(response.getPanStart());
+        cardProduct.setPanEnd(response.getPanEnd());
         return cardProduct;
     }
 

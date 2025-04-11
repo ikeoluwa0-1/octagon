@@ -12,6 +12,8 @@ import lombok.*;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class CardProductRequest {
+    private Long id;
+    private Long institutionId;
     private String name;
     private String code;
     private String bin;
@@ -31,4 +33,8 @@ public class CardProductRequest {
     private String feeAccount;
     private String bankCode;
     private String cardType;
+    private Integer panLength;
+    private Integer expAfterMonth;
+    private String panStart;
+    private String panEnd;
 }

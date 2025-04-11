@@ -42,11 +42,11 @@ public class AuthService {
     @Value("${auth.audience}")
     private String audience;
 
-    @Value("${auth.token.expiresIn}")
-    private String expiresIn;
+    @Value("${auth.token.accessTokenExpiration}")
+    private Long accessTokenExpiration;
 
-    @Value("${auth.token.expiresDuration}")
-    private Long expiresDuration;
+    @Value("${auth.token.refreshTokenExpiration}")
+    private Long refreshTokenExpiration ;
 
     @Value("${login.attempt}")
     private int loginAttempt;
@@ -101,11 +101,15 @@ public class AuthService {
         SecurityContextHolder.getContext().setAuthentication(authentication);
 
         final UserDetails userDetails = userDetailsService.loadUserByUsername(loginRequest.getUsername());
-        String token = generateToken(userDetails);
-
+        String token = generateAccessToken(userDetails);
+        String refreshToken = generateRefreshToken(userDetails);
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime expiryDate = now.plus(Duration.ofMillis(accessTokenExpiration));
         userService.updateLogin(user.getUsername());
 
         loginResponse.setToken("Bearer "+token);
+        loginResponse.setRefreshToken(refreshToken);
+        loginResponse.setExpiresDate(expiryDate);
         loginResponse.setUsername(user.getUsername());
         loginResponse.setInstitutionId(user.getInstitutionId());
         loginResponse.setFirstname(user.getFirstname());
@@ -118,10 +122,18 @@ public class AuthService {
         return loginResponse;
     }
 
-    private String generateToken(UserDetails userDetails) {
+    public String generateAccessToken(UserDetails username) {
+        return generateToken(username, accessTokenExpiration);
+    }
+
+    public String generateRefreshToken(UserDetails username) {
+        return generateToken(username, refreshTokenExpiration);
+    }
+
+    private String generateToken(UserDetails userDetails, long expiration) {
         Map<String, Object> claims = new HashMap<>();
         Date now = new Date();
-        Date expiryDate = new Date(now.getTime() + expiresDuration);
+        Date expiryDate = new Date(now.getTime() + expiration);
         String subject = userDetails.getUsername();
         claims.put("username", subject);
         claims.put("roles", userDetails.getAuthorities());
@@ -206,17 +218,37 @@ public class AuthService {
         SecurityContextHolder.getContext().setAuthentication(authentication);
 
         final UserDetails userDetails = userDetailsService.loadUserByUsername(loginRequest.getUsername());
-        String token = generateToken(userDetails);
+        String token = generateAccessToken(userDetails);
+        String refreshToken = generateRefreshToken(userDetails);
 
         LocalDateTime now = LocalDateTime.now();
-        LocalDateTime expiryDate = now.plus(Duration.ofMillis(expiresDuration));
+        LocalDateTime expiryDate = now.plus(Duration.ofMillis(accessTokenExpiration));
 
         userService.updateLogin(user.getUsername());
 
         tokenResponse.setAccessToken("Bearer "+token);
+        tokenResponse.setRefreshToken(refreshToken);
         tokenResponse.setExpiresDate(expiryDate);
         tokenResponse.setResponseCode(ResponseCode.SUCCESSFUL);
         tokenResponse.setResponseMessage("Successful");
         return tokenResponse;
+    }
+
+    public TokenResponse refresh(String refreshToken) {
+        TokenResponse tokenResponse = new TokenResponse();
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime expiryDate = now.plus(Duration.ofMillis(accessTokenExpiration));
+        String username = extractUsername(refreshToken);
+        UserDetails userDetails = this.userDetailsService.loadUserByUsername(username);
+        if (validateToken(refreshToken, userDetails)) {
+            String newAccessToken = generateAccessToken(userDetails);
+            tokenResponse.setAccessToken("Bearer "+newAccessToken);
+            tokenResponse.setRefreshToken(refreshToken);
+            tokenResponse.setExpiresDate(expiryDate);
+            tokenResponse.setResponseCode(ResponseCode.SUCCESSFUL);
+            tokenResponse.setResponseMessage("Successful");
+            return tokenResponse; // reuse same refreshToken
+        }
+        throw new RuntimeException("Invalid refresh token. Kindly log in");
     }
 }

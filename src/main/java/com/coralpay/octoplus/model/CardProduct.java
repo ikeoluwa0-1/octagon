@@ -48,6 +48,8 @@ public class CardProduct {
         private String issuedAccount;
         private String feeAccount;
         private String bankCode;
+        private String panStart;
+        private String panEnd;
 
         @OneToMany(mappedBy = "cardProduct", cascade = CascadeType.ALL, orphanRemoval = true)
         private List<FeeProduct> feeProducts = new ArrayList<>();

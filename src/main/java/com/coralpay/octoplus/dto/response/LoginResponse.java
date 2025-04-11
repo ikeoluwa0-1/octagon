@@ -28,6 +28,8 @@ public class LoginResponse {
     private String lastname;
     private Boolean isActive;
     private String token;
+    private String refreshToken;
+    private LocalDateTime expiresDate;
     private LocalDateTime createdDate;
     private Set<Role> roles;
 

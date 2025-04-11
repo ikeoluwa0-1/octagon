@@ -20,6 +20,7 @@ public class TokenResponse {
     private String responseCode;
     private String responseMessage;
     private String accessToken;
+    private String refreshToken;
     private LocalDateTime expiresDate;
 
 

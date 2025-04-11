@@ -19,6 +19,8 @@ public interface CardProductRepository extends JpaRepository<CardProduct, Long> 
 
     CardProduct findByInstitutionId(Long institutionId);
 
+    CardProduct findByNameAndCode (String name, String code);
+
     @Query("SELECT c FROM CardProduct c " +
             "WHERE ((:name IS NULL) OR (:name IS NOT NULL AND c.name = :name)) "+
             "AND ((:code IS NULL) OR (:code IS NOT NULL AND c.code = :code)) ")

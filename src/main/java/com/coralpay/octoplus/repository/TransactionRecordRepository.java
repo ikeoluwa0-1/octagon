@@ -23,7 +23,7 @@ public interface TransactionRecordRepository extends JpaRepository<TransactionRe
             "WHERE (:institutionId IS NULL OR t.institutionId = :institutionId) " +
             "AND (:accountType IS NULL OR t.accountType = :accountType) " +
             "AND (:token IS NULL OR t.token = :token) " +
-            "AND (:cardNo IS NULL OR t.cardNo = :cardNo) " +
+            "AND (:cardNo IS NULL OR t.cardNo LIKE CONCAT(:cardNo, '%'))" +
             "AND (:eventType IS NULL OR t.eventType = :eventType) " +
             "AND (:stan IS NULL OR t.stan = :stan) " +
             "AND (:status IS NULL OR t.status = :status) " +

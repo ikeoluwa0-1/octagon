@@ -14,6 +14,7 @@ import lombok.ToString;
 @NoArgsConstructor
 @ToString
 public class FinancialInstitutionRequest {
+    private Long id;
     private String bin; // BIN (first 6–8 digits of the card number)
     private String name; // Name of the institution
     private String institutionCode; // Code of the institution
@@ -23,6 +24,4 @@ public class FinancialInstitutionRequest {
     private String contactPhoneNumber;
     private String contactAddress;
     private String webhookUrl;
-    private CardProductRequest cardProduct;
-    private VelocityProfileRequest velocityProfile;
 }

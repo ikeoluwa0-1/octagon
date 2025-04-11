@@ -15,6 +15,9 @@ import lombok.RequiredArgsConstructor;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.InputStreamResource;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -444,15 +447,15 @@ public class CardManagementService {
         return null; // No issues, return null so caller knows it's a success
     }
 
-    public CardFileResponse searchProcessedFiles(Long id) {
-        CardFileResponse response = new CardFileResponse();
+    public Response searchProcessedFiles(Long id, int page, int pageSize) {
+        Response response = new Response();
         List<CardFileResponse> fileList = new ArrayList<>();
         Session session = null;
         ChannelSftp channelSftp = null;
 
         FinancialInstitution financialInstitution = financialInstitutionRepository.findFinancialInstitutionById(id);
         if (financialInstitution == null) {
-            return CardFileResponse.fromCodeAndDescription(ResponseCode.FAILED, "Invalid institutionId: " + id);
+            return new Response(ResponseCode.FAILED, "Invalid institutionId: " + id);
         }
 
         try {
@@ -473,12 +476,24 @@ public class CardManagementService {
                     ))
                     .toList(); // Use `.toList()` instead of `.collect(Collectors.toList())` (Java 16+)
 
+            int total = fileList.size();
+            int fromIndex = Math.min(page * pageSize, total);
+            int toIndex = Math.min(fromIndex + pageSize, total);
+            List<CardFileResponse> paginatedFiles = fileList.subList(fromIndex, toIndex);
+
+            Page<CardFileResponse> pagedResult = new PageImpl<>(paginatedFiles, PageRequest.of(page, pageSize), total);
+
+            response.setCode(ResponseCode.SUCCESSFUL);
+            response.setDescription("Processed Files fetched successfully");
+            response.setData(pagedResult);
         } catch (SftpException | JSchException e) {
             e.printStackTrace();
+            LoggerUtility.logError("searchProcessedFiles", "Exception occurred: " + e.getMessage());
+            response.setCode(ResponseCode.FAILED);
+            response.setDescription("An error occurred while fetching Processed Files.");
         } finally {
             closeSftpConnection(channelSftp, session);
         }
-        response.setCardFileResponses(fileList);
         return response;
     }
 
@@ -513,15 +528,15 @@ public class CardManagementService {
 
     }
 
-    public CardFileResponse searchUnprocessedFiles(Long id) {
-        CardFileResponse response = new CardFileResponse();
+    public Response searchUnprocessedFiles(Long id, int page, int pageSize) {
+        Response response = new Response();
         List<CardFileResponse> fileList = new ArrayList<>();
         Session session = null;
         ChannelSftp channelSftp = null;
 
         FinancialInstitution financialInstitution = financialInstitutionRepository.findFinancialInstitutionById(id);
         if (financialInstitution == null) {
-            return CardFileResponse.fromCodeAndDescription(ResponseCode.FAILED, "Invalid institutionId: " + id);
+            return new Response(ResponseCode.FAILED, "Invalid institutionId: " + id);
         }
 
         try {
@@ -542,12 +557,24 @@ public class CardManagementService {
                     ))
                     .toList(); // Use `.toList()` instead of `.collect(Collectors.toList())` (Java 16+)
 
+            int total = fileList.size();
+            int fromIndex = Math.min(page * pageSize, total);
+            int toIndex = Math.min(fromIndex + pageSize, total);
+            List<CardFileResponse> paginatedFiles = fileList.subList(fromIndex, toIndex);
+
+            Page<CardFileResponse> pagedResult = new PageImpl<>(paginatedFiles, PageRequest.of(page, pageSize), total);
+
+            response.setCode(ResponseCode.SUCCESSFUL);
+            response.setDescription("Unprocessed Files fetched successfully");
+            response.setData(pagedResult);
         } catch (SftpException | JSchException e) {
             e.printStackTrace();
+            LoggerUtility.logError("searchUnprocessedFiles", "Exception occurred: " + e.getMessage());
+            response.setCode(ResponseCode.FAILED);
+            response.setDescription("An error occurred while fetching Unprocessed Files.");
         } finally {
             closeSftpConnection(channelSftp, session);
         }
-        response.setCardFileResponses(fileList);
         return response;
     }
 

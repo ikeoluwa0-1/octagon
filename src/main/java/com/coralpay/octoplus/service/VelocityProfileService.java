@@ -2,7 +2,7 @@ package com.coralpay.octoplus.service;
 
 import com.coralpay.octoplus.config.CustomUserDetailsService;
 import com.coralpay.octoplus.constants.ResponseCode;
-import com.coralpay.octoplus.dto.request.UpdateVelocityProfileDto;
+import com.coralpay.octoplus.dto.request.VelocityProfileRequest;
 import com.coralpay.octoplus.dto.response.Response;
 import com.coralpay.octoplus.dto.response.VelocityProfileResponse;
 import com.coralpay.octoplus.enums.ApprovalRequestType;
@@ -22,6 +22,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
@@ -38,12 +39,77 @@ public class VelocityProfileService {
     private final ModelMapper modelMapper;
     private final RestTemplate restTemplate;
     private final RestClient restClient;
+    @Value("${create.velocity.profile.url}")
+    private String createVelocityProfileUrl;
     @Value("${update.velocity.profile.url}")
     private String updateVelocityProfileUrl;
 
 
+    public VelocityProfileResponse initiateCreateVelocityProfile(VelocityProfileRequest request) {
+        User user = customUserDetailsService.getLoggedInUsername();
+        String initiator = user.getFirstname() + " " + user.getLastname();
 
-    public VelocityProfileResponse initiateUpdateVelocityProfile(UpdateVelocityProfileDto request) {
+        // Check if the Velocity Profile already exists
+        if (velocityProfileRepository.findByName(request.getName()) != null) {
+            return VelocityProfileResponse.fromCodeAndDescription(ResponseCode.DUPLICATE_OR_CONFLICT, "Velocity Profile already exists");
+        }
+
+        try {
+
+            ApprovalRequest approvalRequest = new ApprovalRequest();
+            approvalRequest.setRequestType(ApprovalRequestType.CREATE_VELOCITY_PROFILE);
+            approvalRequest.setRequestPayload(new ObjectMapper().writeValueAsString(request));
+            approvalRequest.setInitiator(initiator);
+            approvalRequest.setStatus(ApprovalStatus.PENDING);
+            approvalRequest.setCreatedDate(LocalDateTime.now());
+            approvalRequest.setInstitutionId(user.getInstitutionId());
+            approvalRequestRepository.save(approvalRequest);
+
+            return VelocityProfileResponse.fromCodeAndDescription(ResponseCode.SUCCESSFUL, "Request submitted for approval.");
+        } catch (Exception e) {
+            LoggerUtility.logError("initiateCreateVelocityProfile", "Error while submitting create Velocity Profile request: " + e.getMessage());
+            return VelocityProfileResponse.fromCodeAndDescription(ResponseCode.FAILED, "Failed to submit request.");
+        }
+    }
+
+    public VelocityProfileResponse createVelocityProfile(VelocityProfileRequest request) {
+
+        if (velocityProfileRepository.findByName(request.getName()) != null) {
+            return VelocityProfileResponse.fromCodeAndDescription(ResponseCode.DUPLICATE_OR_CONFLICT, "Velocity Profile already exists");
+        }
+
+        VelocityProfileResponse velocityProfileResponse;
+
+        try {
+            LoggerUtility.logInfo("CreateVelocityProfileJcard", "Sending Create Velocity Profile to Jcard. URL: " + createVelocityProfileUrl + ", Request: " + request);
+            ResponseEntity<String> rawResponse = restTemplate.postForEntity(createVelocityProfileUrl, request, String.class);
+            LoggerUtility.logInfo("CreateVelocityProfileJcard", "Raw Create Velocity Profile from Jcard: " + rawResponse.getBody());
+            ObjectMapper objectMapper = new ObjectMapper();
+            velocityProfileResponse = objectMapper.readValue(rawResponse.getBody(), VelocityProfileResponse.class);
+        } catch (Exception e) {
+            LoggerUtility.logError("CreateVelocityProfileJcard", "Error sending Create Velocity Profile to Jcard URL: " + createVelocityProfileUrl + ". Error: " + e.getMessage());
+            return VelocityProfileResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "Error sending Create Velocity Profile to Jcard");
+        }
+
+        try {
+
+            VelocityProfile velocityProfile = new VelocityProfile();
+            velocityProfile.setInstitutionId(request.getInstitutionId());
+            velocityProfile = mapResponseToEntity(velocityProfileResponse, velocityProfile);
+            velocityProfile.setCreatedDate(LocalDateTime.now());
+            velocityProfileRepository.save(velocityProfile);
+            modelMapper.map(velocityProfile, velocityProfileResponse);
+            velocityProfileResponse.setResponseCode(ResponseCode.SUCCESSFUL);
+            velocityProfileResponse.setResponseMessage("Successful");
+            LoggerUtility.logInfo("createVelocityProfile", "Velocity Profile created: " + velocityProfile);
+            return velocityProfileResponse;
+        } catch (Exception e) {
+            LoggerUtility.logError("createVelocityProfile", "Error creating Velocity Profile: " + e.getMessage());
+            return VelocityProfileResponse.fromCodeAndDescription(ResponseCode.FAILED, "Unable to create Velocity Profile");
+        }
+    }
+
+    public VelocityProfileResponse initiateUpdateVelocityProfile(VelocityProfileRequest request) {
         User user = customUserDetailsService.getLoggedInUsername();
         String initiator = user.getFirstname() + " " + user.getLastname();
 
@@ -73,7 +139,7 @@ public class VelocityProfileService {
         }
     }
 
-    public VelocityProfileResponse updateVelocityProfile(UpdateVelocityProfileDto request) {
+    public VelocityProfileResponse updateVelocityProfile(VelocityProfileRequest request) {
 
         if (request.getId() == null) {
             return VelocityProfileResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "id is required");
