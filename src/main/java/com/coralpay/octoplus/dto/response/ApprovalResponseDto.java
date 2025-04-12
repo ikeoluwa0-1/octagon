@@ -27,7 +27,7 @@ public class ApprovalResponseDto {
 	private Long id;
 	@Enumerated(EnumType.STRING)
 	private ApprovalRequestType requestType;
-	private String requestPayload;
+	private Object requestPayload;
 	private String initiator;
 	private String authorizer;
 	@Enumerated(EnumType.STRING)

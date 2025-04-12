@@ -137,7 +137,6 @@ public class ApprovalRequestService {
         return buildApprovalResponse(approvalRequest, authorizer, response.getResponseCode(), response.getResponseMessage());
     }
 
-
     private ApprovalResponseDto handleUserApproval(ApprovalRequest approvalRequest, String authorizer, ObjectMapper objectMapper) throws IOException {
         UserRequest userRequest = objectMapper.readValue(approvalRequest.getRequestPayload(), UserRequest.class);
         UserResponse response = (approvalRequest.getRequestType() == ApprovalRequestType.CREATE_USER)
@@ -154,7 +153,6 @@ public class ApprovalRequestService {
 
         return ApprovalResponseDto.fromCodeAndDescription(responseCode, responseMessage);
     }
-
 
     public ApprovalResponseDto cancelRequest(CancelRequestDto cancelRequestDto) {
 
@@ -184,7 +182,6 @@ public class ApprovalRequestService {
         }
     }
 
-
     private void updateApprovalRequest(ApprovalRequest request, String authorizer, ApprovalStatus status, String rejectionReason) {
         request.setStatus(status);
         request.setAuthorizer(authorizer);
@@ -195,20 +192,25 @@ public class ApprovalRequestService {
         approvalRequestRepository.save(request);
     }
 
-    private void getResponse(ApprovalResponseDto approvalResponseDto, ApprovalRequest approvalRequest) {
-        approvalResponseDto.setId(approvalRequest.getId());
-        approvalResponseDto.setRequestType(approvalRequest.getRequestType());
-        String maskedPayload = Utility.maskPassword(approvalRequest.getRequestPayload());
-        approvalResponseDto.setRequestPayload(maskedPayload);
-        approvalResponseDto.setInitiator(approvalRequest.getInitiator());
-        approvalResponseDto.setAuthorizer(approvalRequest.getAuthorizer());
-        approvalResponseDto.setStatus(approvalRequest.getStatus());
-        approvalResponseDto.setRejectionReason(approvalRequest.getRejectionReason());
-        approvalResponseDto.setInstitutionId(approvalRequest.getInstitutionId());
-        approvalResponseDto.setCreatedDate(approvalRequest.getCreatedDate());
-        approvalResponseDto.setUpdatedDate(approvalRequest.getUpdatedDate());
+    private void getResponse(ApprovalResponseDto approvalResponseDto, ApprovalRequest approvalRequest)  {
+        try {
+            String maskedPayload = Utility.maskPassword(approvalRequest.getRequestPayload());
+            Object jsonObject = new ObjectMapper().readValue(maskedPayload, Object.class);
+            approvalResponseDto.setId(approvalRequest.getId());
+            approvalResponseDto.setRequestType(approvalRequest.getRequestType());
+            approvalResponseDto.setRequestPayload(jsonObject);
+            approvalResponseDto.setInitiator(approvalRequest.getInitiator());
+            approvalResponseDto.setAuthorizer(approvalRequest.getAuthorizer());
+            approvalResponseDto.setStatus(approvalRequest.getStatus());
+            approvalResponseDto.setRejectionReason(approvalRequest.getRejectionReason());
+            approvalResponseDto.setInstitutionId(approvalRequest.getInstitutionId());
+            approvalResponseDto.setCreatedDate(approvalRequest.getCreatedDate());
+            approvalResponseDto.setUpdatedDate(approvalRequest.getUpdatedDate());
+        } catch (Exception e) {
+            LoggerUtility.logInfo("getResponse", "Error encountered while trying to map request payload to response: " + e.getMessage());
+            e.printStackTrace();
+        }
     }
-
 
     public ApprovalResponseDto findApprovalRequest(Long requestId) {
         if (requestId == null) {
