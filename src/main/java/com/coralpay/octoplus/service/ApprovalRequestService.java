@@ -13,14 +13,20 @@ import com.coralpay.octoplus.util.LoggerUtility;
 import com.coralpay.octoplus.util.Utility;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -286,5 +292,71 @@ public class ApprovalRequestService {
         ApprovalResponseDto response = new ApprovalResponseDto();
         getResponse(response, ApprovalResponseDto);
         return response;
+    }
+
+    public Response downloadApprovalRequest(ApprovalRequestType requestType, String initiator, String authorizer,
+                                                 ApprovalStatus status, Long institutionId, LocalDateTime startDate,
+                                                 LocalDateTime endDate) {
+
+        Response response = new Response();
+        try {
+            // Fetch the data
+            List<ApprovalRequest> approvalRequests = approvalRequestRepository.fetchApprovalRequest(
+                    requestType, initiator, authorizer, status, institutionId, startDate, endDate);
+
+            if (!approvalRequests.isEmpty()) {
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                try (Workbook workbook = new XSSFWorkbook()) {
+                    Sheet sheet = workbook.createSheet("Approval Requests");
+
+                    // Header
+                    Row headerRow = sheet.createRow(0);
+                    String[] headers = {
+                            "S/N", "Request Type", "Initiator", "Authorizer", "Status",
+                            "Rejection Reason", "Institution ID", "Created Date", "Updated Date"
+                    };
+                    for (int i = 0; i < headers.length; i++) {
+                        headerRow.createCell(i).setCellValue(headers[i]);
+                    }
+
+                    // Fill Data
+                    int rowNum = 1;
+                    int serialNumber = 1;
+                    for (ApprovalRequest request : approvalRequests) {
+                        Row row = sheet.createRow(rowNum++);
+                        row.createCell(0).setCellValue(serialNumber++);
+                        row.createCell(1).setCellValue(String.valueOf(request.getRequestType()));
+                        row.createCell(2).setCellValue(request.getInitiator());
+                        row.createCell(3).setCellValue(request.getAuthorizer());
+                        row.createCell(4).setCellValue(String.valueOf(request.getStatus()));
+                        row.createCell(5).setCellValue(request.getRejectionReason() != null ? request.getRejectionReason() : "");
+                        row.createCell(6).setCellValue(request.getInstitutionId() != null ? request.getInstitutionId() : 0L);
+                        row.createCell(7).setCellValue(request.getCreatedDate() != null ? request.getCreatedDate().toString() : "");
+                        row.createCell(8).setCellValue(request.getUpdatedDate() != null ? request.getUpdatedDate().toString() : "");
+                    }
+
+                    // Auto-size columns
+                    for (int i = 0; i < headers.length; i++) {
+                        sheet.autoSizeColumn(i);
+                    }
+
+                    // Write to byte array
+                    workbook.write(out);
+                }
+
+                byte[] excelBytes = out.toByteArray();
+                response.setData(excelBytes);
+            } else {
+                response.setCode(ResponseCode.GENERAL_ERROR);
+                response.setDescription("No result found");
+            }
+            return response;
+
+        } catch (Exception e) {
+            LoggerUtility.logError("downloadApprovalRequestExcel", "Exception occurred: " + e.getMessage());
+            response.setCode(ResponseCode.FAILED);
+            response.setDescription("An error occurred while fetching result");
+            return response;
+        }
     }
 }

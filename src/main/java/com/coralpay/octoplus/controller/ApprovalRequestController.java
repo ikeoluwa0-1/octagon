@@ -11,7 +11,9 @@ import com.coralpay.octoplus.service.ApprovalRequestService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -128,4 +130,49 @@ public class ApprovalRequestController {
                 institutionId, startDateTime, endDateTIme, page, pageSize);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
+
+    @PreAuthorize("hasAnyAuthority('MAKER', 'CHECKER')")
+    @GetMapping(value = "/download")
+    @ApiOperation("Download Approval Request")
+    public ResponseEntity<?> downloadApproveRequest(@RequestParam(required = false) ApprovalRequestType requestType,
+                                                @RequestParam(required = false) String initiator,
+                                                @RequestParam(required = false) String authorizer,
+                                                @RequestParam(required = false) ApprovalStatus status,
+                                                @RequestParam Long institutionId,
+                                                @RequestParam(required = false) String startDate,
+                                                @RequestParam(required = false) String endDate) {
+
+        LocalDateTime startDateTime = null;
+        LocalDateTime endDateTIme = null;
+        if (startDate != null) {
+            try {
+                startDateTime = LocalDateTime.parse(startDate);
+            }catch (DateTimeParseException e) {
+                ApprovalResponseDto response = ApprovalResponseDto.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Invalid start date");
+                return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+            }
+        }
+
+        if (endDate != null) {
+            try {
+                endDateTIme = LocalDateTime.parse(endDate).with(LocalTime.MAX);
+            }catch (DateTimeParseException e) {
+                ApprovalResponseDto response = ApprovalResponseDto.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Invalid end date");
+                return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+            }
+        }
+
+        Response response = approvalRequestService.downloadApprovalRequest(requestType, initiator, authorizer,
+                status, institutionId, startDateTime, endDateTIme);
+        if (response.getData() != null){
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentDispositionFormData("attachment", "Audit.xlsx");
+            headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+            return new ResponseEntity<>(response.getData(), headers, HttpStatus.OK);
+        }
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+
+
 }

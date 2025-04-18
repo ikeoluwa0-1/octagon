@@ -23,7 +23,7 @@ public interface TransactionRecordRepository extends JpaRepository<TransactionRe
             "WHERE (:institutionId IS NULL OR t.institutionId = :institutionId) " +
             "AND (:accountType IS NULL OR t.accountType = :accountType) " +
             "AND (:token IS NULL OR t.token = :token) " +
-            "AND (:cardNo IS NULL OR t.cardNo LIKE CONCAT(:cardNo, '%'))" +
+            "AND ((:first8 IS NOT NULL AND :last4 IS NOT NULL AND t.cardNo LIKE CONCAT(:first8, '%', :last4)) OR (:first8 IS NULL OR :last4 IS NULL))" +
             "AND (:eventType IS NULL OR t.eventType = :eventType) " +
             "AND (:stan IS NULL OR t.stan = :stan) " +
             "AND (:status IS NULL OR t.status = :status) " +
@@ -34,7 +34,8 @@ public interface TransactionRecordRepository extends JpaRepository<TransactionRe
             @Param("institutionId") Long institutionId,
             @Param("accountType") AccountType accountType,
             @Param("token") String token,
-            @Param("cardNo") String cardNo,
+            @Param("first8") String first8,
+            @Param("last4") String last4,
             @Param("eventType") EventType eventType,
             @Param("stan") String stan,
             @Param("status") Status status,
@@ -43,21 +44,20 @@ public interface TransactionRecordRepository extends JpaRepository<TransactionRe
             @Param("endDate") LocalDateTime endDate,
             Pageable pageable);
 
-    @Query(value = "CALL GetAllTransactionRecords(:institutionId, :accountType, :token, :cardNo, :eventType, :stan, :status, :rrn, :startDate, :endDate, :offset, :pageSize)",
+    @Query(value = "CALL GetAllTransactionRecords(:institutionId, :accountType, :token, :first8, :last4, :eventType, :stan, :status, :rrn, :startDate, :endDate)",
             nativeQuery = true)
     List<Object[]> getFilteredTransactionRecords(
             @Param("institutionId") Long institutionId,
             @Param("accountType") String accountType,
             @Param("token") String token,
-            @Param("cardNo") String cardNo,
+            @Param("first8") String first8,
+            @Param("last4") String last4,
             @Param("eventType") String eventType,
             @Param("stan") String stan,
             @Param("status") String status,
             @Param("rrn") String rrn,
             @Param("startDate") LocalDateTime startDate,
-            @Param("endDate") LocalDateTime endDate,
-            @Param("offset") int offset,
-            @Param("pageSize") int pageSize);
+            @Param("endDate") LocalDateTime endDate);
 
 
     @Query("SELECT SUM(t.transactionAmount) FROM TransactionRecord t " +

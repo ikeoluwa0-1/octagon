@@ -17,8 +17,6 @@ public interface CardProductRepository extends JpaRepository<CardProduct, Long> 
 
     CardProduct findCardProductById(Long id);
 
-    CardProduct findByInstitutionId(Long institutionId);
-
     CardProduct findByNameAndCode (String name, String code);
 
     @Query("SELECT c FROM CardProduct c " +
@@ -30,5 +28,8 @@ public interface CardProductRepository extends JpaRepository<CardProduct, Long> 
 
     @Query("SELECT fp.cardFee FROM FeeProduct fp WHERE fp.cardProduct.id = :productId")
     List<CardFee> findCardFeesByProductId(@Param("productId") Long productId);
+
+    @Query("SELECT c.id FROM CardProduct c WHERE c.institutionId = :institutionId")
+    List<Long> findCardProductIdsByInstitutionId(@Param("institutionId") Long institutionId);
 
 }

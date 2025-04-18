@@ -157,12 +157,16 @@ public class TransactionService {
                 endNewDate = endDate.with(LocalTime.MAX);
             }
 
+            String first8 = null;
+            String last4 = null;
             if (cardNo != null) {
-                cardNo = cardNo.length() <= 8 ? cardNo : cardNo.substring(0, 8);
+                //cardNo = cardNo.length() <= 8 ? cardNo : cardNo.substring(0, 8);
+                first8 = cardNo.length() >= 8 ? cardNo.substring(0, 8) : cardNo;
+                last4 = cardNo.length() >= 4 ? cardNo.substring(cardNo.length() - 4) : cardNo;
             }
 
             Page<TransactionRecord> pagedResult = transactionRecordRepository.searchTransactions(
-                    institutionId, accountType, token, cardNo, eventType, stan, status, rrn, startDate, endNewDate, pageable);
+                    institutionId, accountType, token, first8, last4, eventType, stan, status, rrn, startDate, endNewDate, pageable);
 
             LoggerUtility.logInfo("paginatedTransactionRecords", "Transaction Record size is: " + pagedResult.getTotalElements());
 
@@ -201,20 +205,24 @@ public class TransactionService {
     public List<TransactionRecord> getFilteredTransactionRecords(Long institutionId, String accountType, String token,
                                                                  String cardNo, String eventType, String stan,
                                                                  String status, String rrn, LocalDateTime startDate,
-                                                                 LocalDateTime endDate, int offset, int pageSize) {
+                                                                 LocalDateTime endDate) {
 
         LocalDateTime endNewDate = null;
         if (endDate != null) {
             endNewDate = endDate.with(LocalTime.MAX);
         }
 
+        String first8 = null;
+        String last4 = null;
         if (cardNo != null) {
-            cardNo = cardNo.length() <= 8 ? cardNo : cardNo.substring(0, 8);
+            //cardNo = cardNo.length() <= 8 ? cardNo : cardNo.substring(0, 8);
+            first8 = cardNo.length() >= 8 ? cardNo.substring(0, 8) : cardNo;
+            last4 = cardNo.length() >= 4 ? cardNo.substring(cardNo.length() - 4) : cardNo;
         }
 
         List<Object[]> rows = transactionRecordRepository.getFilteredTransactionRecords(
-                institutionId, accountType, token, cardNo, eventType, stan, status, rrn,
-                startDate, endNewDate, offset, pageSize);
+                institutionId, accountType, token, first8, last4, eventType, stan, status, rrn,
+                startDate, endNewDate);
 
         List<TransactionRecord> results = new ArrayList<>();
 
@@ -230,7 +238,10 @@ public class TransactionService {
             record.setAccountType(accountTypeString != null ? AccountType.valueOf(accountTypeString) : AccountType.UNKNOWN);
 
             record.setToken(DbUtil.toString(row[5]));
-            record.setCardNo(DbUtil.toString(row[6]));
+            String cardNoString = DbUtil.toString(row[6]);
+            String firstEight = cardNoString.substring(0, 8);
+            String lastFour = cardNoString.substring(cardNoString.length() - 4);
+            record.setCardNo(firstEight + "******" + lastFour);
             record.setStan(DbUtil.toString(row[7]));
             record.setRrn(DbUtil.toString(row[8]));
             record.setTransactionAmount(DbUtil.toBigDecimal(row[9]));
@@ -373,7 +384,6 @@ public class TransactionService {
         }
         return response;
     }
-
 
     private TransactionResponse validateProcessTransaction(TransactionRequest request) {
         if (request == null) {

@@ -69,12 +69,10 @@ public class TransactionController {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String rrn,
             @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime startDate,
-            @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime endDate,
-            @RequestParam(defaultValue = "0") int offset,
-            @RequestParam(defaultValue = "10") int pageSize) {
+            @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime endDate) {
 
         List<TransactionRecord> transactionRecords = transactionService.getFilteredTransactionRecords(
-                institutionId, accountType, token, cardNo, eventType, stan, status, rrn, startDate, endDate, offset, pageSize);
+                institutionId, accountType, token, cardNo, eventType, stan, status, rrn, startDate, endDate);
 
         ModelAndView modelAndView = new ModelAndView(new TransactionRecordsDownloadService());
         modelAndView.addObject("list", transactionRecords);

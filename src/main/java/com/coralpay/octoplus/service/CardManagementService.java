@@ -3,7 +3,6 @@ package com.coralpay.octoplus.service;
 import com.coralpay.octoplus.constants.ResponseCode;
 import com.coralpay.octoplus.dto.request.*;
 import com.coralpay.octoplus.dto.response.*;
-import com.coralpay.octoplus.model.CardProduct;
 import com.coralpay.octoplus.model.FinancialInstitution;
 import com.coralpay.octoplus.repository.CardProductRepository;
 import com.coralpay.octoplus.repository.FinancialInstitutionRepository;
@@ -36,6 +35,7 @@ import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -373,14 +373,17 @@ public class CardManagementService {
             if (financialInstitution == null) {
                 return CardUploadResponse.fromCodeAndDescription(ResponseCode.FAILED, "Invalid institutionId " + institutionId);
             }
-            CardProduct cardProduct = cardProductRepository.findByInstitutionId(financialInstitution.getId());
-            if (cardProduct == null) {
+            List<Long> cardProductIds = cardProductRepository.findCardProductIdsByInstitutionId(financialInstitution.getId());
+            if (cardProductIds == null) {
                 return CardUploadResponse.fromCodeAndDescription(ResponseCode.FAILED, "No Card Product belongs to this institution " + institutionId);
             }
 
             // Normalize file name
             String fileName = StringUtils.cleanPath(Objects.requireNonNull(file.getOriginalFilename()));
-            if (!isValidFileName(fileName, financialInstitution.getName(), financialInstitution.getInstitutionCode(), cardProduct.getId())) {
+            String cardProductIdPattern = cardProductIds.stream()
+                    .map(String::valueOf)
+                    .collect(Collectors.joining("|"));
+            if (!isValidFileName(fileName, financialInstitution.getName(), financialInstitution.getInstitutionCode(), cardProductIdPattern)) {
                 return CardUploadResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "Invalid file name: " + fileName);
             }
 
@@ -412,12 +415,12 @@ public class CardManagementService {
         }
     }
 
-    private boolean isValidFileName(String fileName, String institutionName, String institutionCode, Long cardProductId) {
+    private boolean isValidFileName(String fileName, String institutionName, String institutionCode, String cardProductIdPattern) {
         // Get today's date in the format DDMMYYYY
         String today = LocalDate.now().format(DateTimeFormatter.ofPattern("ddMMyyyy"));
 
         // Corrected regex pattern
-        String pattern = "^" + institutionName + "_" + today + "_" + institutionCode + "_" + cardProductId + "_[A-Z](\\.(xlsx|xls|csv))?$";
+        String pattern = "^" + institutionName + "_" + today + "_" + institutionCode + "_(" + cardProductIdPattern + ")_[A-Z]+(\\.(xlsx|xls|csv))?$";
 
         return fileName.matches(pattern);
     }
