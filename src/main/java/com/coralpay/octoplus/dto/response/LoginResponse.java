@@ -35,9 +35,9 @@ public class LoginResponse {
 
 
     public static LoginResponse fromCodeAndDescription(String code, String description) {
-        LoginResponse portalUserResponse = new LoginResponse();
-        portalUserResponse.setResponseCode(code);
-        portalUserResponse.setResponseMessage(description);
-        return portalUserResponse;
+        LoginResponse loginResponse = new LoginResponse();
+        loginResponse.setResponseCode(code);
+        loginResponse.setResponseMessage(description);
+        return loginResponse;
     }
 }
