@@ -736,6 +736,11 @@ public class UserService {
         Response response = new Response();
 
         LoggerUtility.logInfo("paginatedUsers", "Fetching user list...");
+
+        if (institutionId == 1) {
+            institutionId = null;
+        }
+
         try {
             Pageable pageable = PageRequest.of(page, pageSize, Sort.by(Sort.Direction.DESC, "id"));
             Page<User> pagedResult = userRepository.searchUser(institutionId, username,

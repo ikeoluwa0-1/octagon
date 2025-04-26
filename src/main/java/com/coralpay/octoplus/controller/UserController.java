@@ -58,14 +58,13 @@ public class UserController {
     @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'CORALPAY_ADMIN', 'CUSTOMER_SUPPORT', 'INSTITUTION_ADMIN', 'INSTITUTION_USER', 'CORALPAY_USER', 'API_USER')")
     @GetMapping(value = "/list")
     @ApiOperation("Fetch Users for institution")
-    public ResponseEntity<?> listUsers(@RequestParam(required = false) Long institutionId,
+    public ResponseEntity<?> listUsers(@RequestParam Long institutionId,
                                              @RequestParam(required = false) String username,
                                              @RequestParam(required = false) String firstname,
                                              @RequestParam(required = false) String lastname,
                                              @RequestParam(defaultValue = "0") Integer page,
                                              @RequestParam(defaultValue = "10") Integer pageSize) {
-        Response response = new Response();
-        response = userService.paginatedUsers(institutionId, username, firstname, lastname, page, pageSize);
+        Response response = userService.paginatedUsers(institutionId, username, firstname, lastname, page, pageSize);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
