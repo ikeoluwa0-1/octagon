@@ -1,5 +1,6 @@
 package com.coralpay.octoplus.service;
 
+import com.coralpay.octoplus.config.CustomUserDetailsService;
 import com.coralpay.octoplus.constants.ResponseCode;
 import com.coralpay.octoplus.dto.request.TransactionRequest;
 import com.coralpay.octoplus.dto.response.BalanceDto;
@@ -7,11 +8,11 @@ import com.coralpay.octoplus.dto.response.DashboardMetrics;
 import com.coralpay.octoplus.dto.response.Response;
 import com.coralpay.octoplus.dto.response.TransactionResponse;
 import com.coralpay.octoplus.enums.AccountType;
+import com.coralpay.octoplus.enums.ApprovalRequestType;
 import com.coralpay.octoplus.enums.EventType;
 import com.coralpay.octoplus.enums.Status;
-import com.coralpay.octoplus.model.Acceptor;
-import com.coralpay.octoplus.model.FinancialInstitution;
-import com.coralpay.octoplus.model.TransactionRecord;
+import com.coralpay.octoplus.model.*;
+import com.coralpay.octoplus.repository.ApprovalRequestRepository;
 import com.coralpay.octoplus.repository.TransactionRecordRepository;
 import com.coralpay.octoplus.util.DbUtil;
 import com.coralpay.octoplus.util.LoggerUtility;
@@ -45,6 +46,8 @@ public class TransactionService {
 
     private final FinancialInstitutionService financialInstitutionService;
     private final RestTemplate restTemplate;
+    private final CustomUserDetailsService customUserDetailsService;
+    private final ApprovalRequestRepository approvalRequestRepository;
     private final TransactionRecordRepository transactionRecordRepository;
     private final ModelMapper modelMapper;
 
@@ -218,6 +221,19 @@ public class TransactionService {
             //cardNo = cardNo.length() <= 8 ? cardNo : cardNo.substring(0, 8);
             first8 = cardNo.length() >= 8 ? cardNo.substring(0, 8) : cardNo;
             last4 = cardNo.length() >= 4 ? cardNo.substring(cardNo.length() - 4) : cardNo;
+        }
+
+        try {
+            User user = customUserDetailsService.getLoggedInUsername();
+            ApprovalRequest auditTrail = new ApprovalRequest();
+            auditTrail.setRequestType(ApprovalRequestType.DOWNLOAD_TRANSACTIONS);
+            auditTrail.setInitiator(user.getFirstname() + " " + user.getLastname());
+            auditTrail.setCreatedDate(LocalDateTime.now());
+            auditTrail.setRequestPayload("Filtered transaction records report");
+            auditTrail.setInstitutionId(institutionId != null ? institutionId : 0L);
+            approvalRequestRepository.save(auditTrail);
+        } catch (Exception ex) {
+            LoggerUtility.logError("getFilteredTransactionRecords", "Failed to save audit trail: " + ex.getMessage());
         }
 
         List<Object[]> rows = transactionRecordRepository.getFilteredTransactionRecords(

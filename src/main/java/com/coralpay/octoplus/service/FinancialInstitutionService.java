@@ -50,6 +50,11 @@ public class FinancialInstitutionService {
             return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, validationError);
         }
 
+        // Validate institution code length
+        if (request.getInstitutionCode() == null || request.getInstitutionCode().length() > 6) {
+            return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "Institution code must not exceed 6 digits.");
+        }
+
         // Check if the institution already exists
         if (financialInstitutionRepository.findByInstitutionCode(request.getInstitutionCode()) != null) {
             return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.DUPLICATE_OR_CONFLICT, "Financial Institution already exists");
@@ -77,6 +82,11 @@ public class FinancialInstitutionService {
         if (validationError != null) {
             return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, validationError);
         }
+
+        if (request.getInstitutionCode() == null || request.getInstitutionCode().length() > 6) {
+            return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "Institution code must not exceed 6 digits.");
+        }
+
         if (financialInstitutionRepository.findByInstitutionCode(request.getInstitutionCode()) != null) {
             return FinancialInstitutionResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "Financial Institution already exists");
         }

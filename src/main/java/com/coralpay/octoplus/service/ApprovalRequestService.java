@@ -26,6 +26,7 @@ import org.springframework.stereotype.Service;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 
 @Service
@@ -305,6 +306,20 @@ public class ApprovalRequestService {
                     requestType, initiator, authorizer, status, institutionId, startDate, endDate);
 
             if (!approvalRequests.isEmpty()) {
+                try {
+                    User user = customUserDetailsService.getLoggedInUsername();
+                    ApprovalRequest auditTrail = new ApprovalRequest();
+                    auditTrail.setRequestType(ApprovalRequestType.DOWNLOAD_AUDIT);
+                    auditTrail.setInitiator(user.getFirstname() + " " + user.getLastname());
+                    auditTrail.setCreatedDate(LocalDateTime.now());
+                    auditTrail.setRequestPayload("Downloaded approval requests report");
+                    auditTrail.setInstitutionId(institutionId != null ? institutionId : 0L);
+                    approvalRequestRepository.save(auditTrail);
+
+                } catch (Exception ex) {
+                    LoggerUtility.logError("downloadApprovalRequest", "Failed to save audit trail: " + ex.getMessage());
+                }
+
                 ByteArrayOutputStream out = new ByteArrayOutputStream();
                 try (Workbook workbook = new XSSFWorkbook()) {
                     Sheet sheet = workbook.createSheet("Approval Requests");

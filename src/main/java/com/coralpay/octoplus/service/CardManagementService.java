@@ -1,9 +1,14 @@
 package com.coralpay.octoplus.service;
 
+import com.coralpay.octoplus.config.CustomUserDetailsService;
 import com.coralpay.octoplus.constants.ResponseCode;
 import com.coralpay.octoplus.dto.request.*;
 import com.coralpay.octoplus.dto.response.*;
+import com.coralpay.octoplus.enums.ApprovalRequestType;
+import com.coralpay.octoplus.model.ApprovalRequest;
 import com.coralpay.octoplus.model.FinancialInstitution;
+import com.coralpay.octoplus.model.User;
+import com.coralpay.octoplus.repository.ApprovalRequestRepository;
 import com.coralpay.octoplus.repository.CardProductRepository;
 import com.coralpay.octoplus.repository.FinancialInstitutionRepository;
 import com.coralpay.octoplus.util.LoggerUtility;
@@ -33,6 +38,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -45,6 +51,8 @@ public class CardManagementService {
     private final RestTemplate restTemplate;
 
     private final FinancialInstitutionRepository financialInstitutionRepository;
+    private final ApprovalRequestRepository approvalRequestRepository;
+    private final CustomUserDetailsService customUserDetailsService;
     private final CardProductRepository cardProductRepository;
 
     private static final List<String> ALLOWED_FILE_TYPES = Arrays.asList("application/vnd.ms-excel", "text/csv",
@@ -512,6 +520,18 @@ public class CardManagementService {
             String filePath = sftpProcessedDir.endsWith("/") ? sftpProcessedDir + fileName : sftpProcessedDir + "/" + fileName;
             InputStream fileInputStream = channelSftp.get(filePath); // Get file as stream
 
+            try {
+                User user = customUserDetailsService.getLoggedInUsername();
+                ApprovalRequest auditTrail = new ApprovalRequest();
+                auditTrail.setRequestType(ApprovalRequestType.DOWNLOAD_FILES);
+                auditTrail.setInitiator(user.getFirstname() + " " + user.getLastname());
+                auditTrail.setCreatedDate(LocalDateTime.now());
+                auditTrail.setRequestPayload("Downloaded processed file: " + fileName);
+                approvalRequestRepository.save(auditTrail);
+            } catch (Exception ex) {
+                LoggerUtility.logError("downloadProcessedFile", "Failed to save audit trail: " + ex.getMessage());
+            }
+
             // Set HTTP response headers
             HttpHeaders headers = new HttpHeaders();
             headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + fileName + "\"");
@@ -592,6 +612,18 @@ public class CardManagementService {
 
             String filePath = sftpUnprocessedDir.endsWith("/") ? sftpUnprocessedDir + fileName : sftpUnprocessedDir + "/" + fileName;
             InputStream fileInputStream = channelSftp.get(filePath); // Get file as stream
+
+            try {
+                User user = customUserDetailsService.getLoggedInUsername();
+                ApprovalRequest auditTrail = new ApprovalRequest();
+                auditTrail.setRequestType(ApprovalRequestType.DOWNLOAD_FILES);
+                auditTrail.setInitiator(user.getFirstname() + " " + user.getLastname());
+                auditTrail.setCreatedDate(LocalDateTime.now());
+                auditTrail.setRequestPayload("Downloaded unprocessed file: " + fileName);
+                approvalRequestRepository.save(auditTrail);
+            } catch (Exception ex) {
+                LoggerUtility.logError("downloadUnprocessedFile", "Failed to save audit trail: " + ex.getMessage());
+            }
 
             // Set HTTP response headers
             HttpHeaders headers = new HttpHeaders();
