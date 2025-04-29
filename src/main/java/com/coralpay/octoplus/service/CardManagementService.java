@@ -523,10 +523,9 @@ public class CardManagementService {
             try {
                 User user = customUserDetailsService.getLoggedInUsername();
                 ApprovalRequest auditTrail = new ApprovalRequest();
-                auditTrail.setRequestType(ApprovalRequestType.DOWNLOAD_FILES);
+                auditTrail.setRequestType(ApprovalRequestType.DOWNLOAD_FILE);
                 auditTrail.setInitiator(user.getFirstname() + " " + user.getLastname());
                 auditTrail.setCreatedDate(LocalDateTime.now());
-                auditTrail.setRequestPayload("Downloaded processed file: " + fileName);
                 approvalRequestRepository.save(auditTrail);
             } catch (Exception ex) {
                 LoggerUtility.logError("downloadProcessedFile", "Failed to save audit trail: " + ex.getMessage());
@@ -616,10 +615,9 @@ public class CardManagementService {
             try {
                 User user = customUserDetailsService.getLoggedInUsername();
                 ApprovalRequest auditTrail = new ApprovalRequest();
-                auditTrail.setRequestType(ApprovalRequestType.DOWNLOAD_FILES);
+                auditTrail.setRequestType(ApprovalRequestType.DOWNLOAD_FILE);
                 auditTrail.setInitiator(user.getFirstname() + " " + user.getLastname());
                 auditTrail.setCreatedDate(LocalDateTime.now());
-                auditTrail.setRequestPayload("Downloaded unprocessed file: " + fileName);
                 approvalRequestRepository.save(auditTrail);
             } catch (Exception ex) {
                 LoggerUtility.logError("downloadUnprocessedFile", "Failed to save audit trail: " + ex.getMessage());

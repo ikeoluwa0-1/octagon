@@ -226,10 +226,9 @@ public class TransactionService {
         try {
             User user = customUserDetailsService.getLoggedInUsername();
             ApprovalRequest auditTrail = new ApprovalRequest();
-            auditTrail.setRequestType(ApprovalRequestType.DOWNLOAD_TRANSACTIONS);
+            auditTrail.setRequestType(ApprovalRequestType.DOWNLOAD_TRANSACTION);
             auditTrail.setInitiator(user.getFirstname() + " " + user.getLastname());
             auditTrail.setCreatedDate(LocalDateTime.now());
-            auditTrail.setRequestPayload("Filtered transaction records report");
             auditTrail.setInstitutionId(institutionId != null ? institutionId : 0L);
             approvalRequestRepository.save(auditTrail);
         } catch (Exception ex) {

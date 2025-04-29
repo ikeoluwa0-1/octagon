@@ -13,5 +13,5 @@ public enum CardState {
     ISSUED,
     DELETED,
     EXPIRED,
-    CANCELLED;
+    CANCELLED
 }
