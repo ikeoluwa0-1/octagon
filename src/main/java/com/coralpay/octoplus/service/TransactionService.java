@@ -229,7 +229,7 @@ public class TransactionService {
             auditTrail.setRequestType(ApprovalRequestType.DOWNLOAD_TRANSACTION);
             auditTrail.setInitiator(user.getFirstname() + " " + user.getLastname());
             auditTrail.setCreatedDate(LocalDateTime.now());
-            auditTrail.setInstitutionId(institutionId != null ? institutionId : 0L);
+            auditTrail.setInstitutionId(user.getInstitutionId());
             approvalRequestRepository.save(auditTrail);
         } catch (Exception ex) {
             LoggerUtility.logError("getFilteredTransactionRecords", "Failed to save audit trail: " + ex.getMessage());

@@ -200,11 +200,13 @@ public class ApprovalRequestService {
 
     private void getResponse(ApprovalResponseDto approvalResponseDto, ApprovalRequest approvalRequest)  {
         try {
-            String maskedPayload = Utility.maskPassword(approvalRequest.getRequestPayload());
-            Object jsonObject = new ObjectMapper().readValue(maskedPayload, Object.class);
+            if (approvalRequest.getRequestPayload()!= null) {
+                String maskedPayload = Utility.maskPassword(approvalRequest.getRequestPayload());
+                Object jsonObject = new ObjectMapper().readValue(maskedPayload, Object.class);
+                approvalResponseDto.setRequestPayload(jsonObject);
+            }
             approvalResponseDto.setId(approvalRequest.getId());
             approvalResponseDto.setRequestType(approvalRequest.getRequestType());
-            approvalResponseDto.setRequestPayload(jsonObject);
             approvalResponseDto.setInitiator(approvalRequest.getInitiator());
             approvalResponseDto.setAuthorizer(approvalRequest.getAuthorizer());
             approvalResponseDto.setStatus(approvalRequest.getStatus());
@@ -300,23 +302,23 @@ public class ApprovalRequestService {
 
         Response response = new Response();
         try {
+            try {
+                User user = customUserDetailsService.getLoggedInUsername();
+                ApprovalRequest auditTrail = new ApprovalRequest();
+                auditTrail.setRequestType(ApprovalRequestType.DOWNLOAD_AUDIT);
+                auditTrail.setInitiator(user.getFirstname() + " " + user.getLastname());
+                auditTrail.setCreatedDate(LocalDateTime.now());
+                auditTrail.setInstitutionId(user.getInstitutionId());
+                approvalRequestRepository.save(auditTrail);
+
+            } catch (Exception ex) {
+                LoggerUtility.logError("downloadApprovalRequest", "Failed to save audit trail: " + ex.getMessage());
+            }
             // Fetch the data
             List<ApprovalRequest> approvalRequests = approvalRequestRepository.fetchApprovalRequest(
                     requestType, initiator, authorizer, status, institutionId, startDate, endDate);
 
             if (!approvalRequests.isEmpty()) {
-                try {
-                    User user = customUserDetailsService.getLoggedInUsername();
-                    ApprovalRequest auditTrail = new ApprovalRequest();
-                    auditTrail.setRequestType(ApprovalRequestType.DOWNLOAD_AUDIT);
-                    auditTrail.setInitiator(user.getFirstname() + " " + user.getLastname());
-                    auditTrail.setCreatedDate(LocalDateTime.now());
-                    auditTrail.setInstitutionId(institutionId != null ? institutionId : 0L);
-                    approvalRequestRepository.save(auditTrail);
-
-                } catch (Exception ex) {
-                    LoggerUtility.logError("downloadApprovalRequest", "Failed to save audit trail: " + ex.getMessage());
-                }
 
                 ByteArrayOutputStream out = new ByteArrayOutputStream();
                 try (Workbook workbook = new XSSFWorkbook()) {
@@ -341,7 +343,7 @@ public class ApprovalRequestService {
                         row.createCell(1).setCellValue(String.valueOf(request.getRequestType()));
                         row.createCell(2).setCellValue(request.getInitiator());
                         row.createCell(3).setCellValue(request.getAuthorizer());
-                        row.createCell(4).setCellValue(String.valueOf(request.getStatus()));
+                        row.createCell(4).setCellValue(request.getStatus() != null ? String.valueOf(request.getStatus()) : "");
                         row.createCell(5).setCellValue(request.getRejectionReason() != null ? request.getRejectionReason() : "");
                         row.createCell(6).setCellValue(request.getInstitutionId() != null ? request.getInstitutionId() : 0L);
                         row.createCell(7).setCellValue(request.getCreatedDate() != null ? request.getCreatedDate().toString() : "");
