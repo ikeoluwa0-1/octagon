@@ -526,6 +526,7 @@ public class CardManagementService {
                 auditTrail.setRequestType(ApprovalRequestType.DOWNLOAD_FILE);
                 auditTrail.setInitiator(user.getFirstname() + " " + user.getLastname());
                 auditTrail.setCreatedDate(LocalDateTime.now());
+                auditTrail.setInstitutionId(user.getInstitutionId());
                 approvalRequestRepository.save(auditTrail);
             } catch (Exception ex) {
                 LoggerUtility.logError("downloadProcessedFile", "Failed to save audit trail: " + ex.getMessage());
@@ -618,6 +619,7 @@ public class CardManagementService {
                 auditTrail.setRequestType(ApprovalRequestType.DOWNLOAD_FILE);
                 auditTrail.setInitiator(user.getFirstname() + " " + user.getLastname());
                 auditTrail.setCreatedDate(LocalDateTime.now());
+                auditTrail.setInstitutionId(user.getInstitutionId());
                 approvalRequestRepository.save(auditTrail);
             } catch (Exception ex) {
                 LoggerUtility.logError("downloadUnprocessedFile", "Failed to save audit trail: " + ex.getMessage());

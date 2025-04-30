@@ -43,7 +43,7 @@ public interface ApprovalRequestRepository extends JpaRepository<ApprovalRequest
             "AND ((:institutionId IS NULL) OR (:institutionId IS NOT NULL AND a.institutionId = :institutionId))" +
             "AND ((:startDate IS NULL) OR (:startDate IS NOT NULL AND a.createdDate >= :startDate)) " +
             "AND ((:endDate IS NULL) OR (:endDate IS NOT NULL AND a.createdDate <= :endDate))" +
-            "ORDER BY a.createdDate")
+            "ORDER BY a.createdDate DESC")
     List<ApprovalRequest> fetchApprovalRequest(@Param("requestType") ApprovalRequestType requestType,
                                                 @Param("initiator") String initiator,
                                                 @Param("authorizer") String authorizer,
