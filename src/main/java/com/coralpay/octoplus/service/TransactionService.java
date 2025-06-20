@@ -57,8 +57,8 @@ public class TransactionService {
     @Value("${use.mocked.response}")
     private boolean useMockResponse;
 
-    public TransactionResponse processTransaction(TransactionRequest transactionRequest) {
-        TransactionResponse transactionResponse = validateProcessTransaction(transactionRequest);
+    public TransactionResponse processTransaction(TransactionRequest transactionRequest, String authToken) {
+        TransactionResponse transactionResponse = validateProcessTransaction(transactionRequest, authToken);
         if (transactionResponse != null) {
             return transactionResponse;
         }
@@ -81,6 +81,17 @@ public class TransactionService {
                 LoggerUtility.logInfo("processTransaction", "Missing financial institution or webhook URL for BIN: " + bin);
                 return TransactionResponse.fromCodeAndDescription(
                         ResponseCode.GENERAL_ERROR, "Missing financial institution or webhook URL for BIN: " + bin);
+            }
+
+            if (financialInstitution.getAuthKey() == null || financialInstitution.getAuthKey().isEmpty()) {
+                LoggerUtility.logInfo("processTransaction", "Missing financial institution authorization key for BIN: " + bin);
+                return TransactionResponse.fromCodeAndDescription(
+                        ResponseCode.GENERAL_ERROR, "Missing financial institution authorization key for BIN: " + bin);
+            }
+            if (!financialInstitution.getAuthKey().equals(authToken)) {
+                LoggerUtility.logInfo("processTransaction", "Failed JCard authentication attempt with token: " + authToken);
+                return TransactionResponse.fromCodeAndDescription(
+                        ResponseCode.GENERAL_ERROR, "Invalid financial institution authorization key for BIN: " + bin);
             }
 
             ModelMapper modelMapper = new ModelMapper();
@@ -400,7 +411,11 @@ public class TransactionService {
         return response;
     }
 
-    private TransactionResponse validateProcessTransaction(TransactionRequest request) {
+    private TransactionResponse validateProcessTransaction(TransactionRequest request, String authToken) {
+        if (authToken == null || authToken.isEmpty()) {
+            LoggerUtility.logInfo("processTransaction", "Invalid or Missing Authorization Token in request header");
+            return TransactionResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "authToken is required");
+        }
         if (request == null) {
             LoggerUtility.logInfo("processTransaction", "Request cannot be null");
             return TransactionResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Request cannot be null");
