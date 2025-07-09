@@ -291,6 +291,7 @@ public class CardProductService {
         cardProduct.setBankCode(response.getBankCode());
         cardProduct.setPanStart(response.getPanStart());
         cardProduct.setPanEnd(response.getPanEnd());
+        cardProduct.setKeySetId(response.getKeySetId());
         return cardProduct;
     }
 
