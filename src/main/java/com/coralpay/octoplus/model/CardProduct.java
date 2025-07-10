@@ -50,7 +50,7 @@ public class CardProduct {
         private String bankCode;
         private String panStart;
         private String panEnd;
-        private String keySetId;
+        private Long keySetId;
 
         @OneToMany(mappedBy = "cardProduct", cascade = CascadeType.ALL, orphanRemoval = true)
         private List<FeeProduct> feeProducts = new ArrayList<>();

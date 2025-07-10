@@ -23,6 +23,7 @@ public class LoginResponse {
     private String responseMessage;
     private String username;
     private Long institutionId;
+    private String institutionCode;
     private String adminId;
     private String firstname;
     private String lastname;

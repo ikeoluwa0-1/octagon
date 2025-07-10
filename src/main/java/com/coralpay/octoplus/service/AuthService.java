@@ -5,7 +5,9 @@ import com.coralpay.octoplus.constants.ResponseCode;
 import com.coralpay.octoplus.dto.request.LoginRequest;
 import com.coralpay.octoplus.dto.response.LoginResponse;
 import com.coralpay.octoplus.dto.response.TokenResponse;
+import com.coralpay.octoplus.model.FinancialInstitution;
 import com.coralpay.octoplus.model.User;
+import com.coralpay.octoplus.repository.FinancialInstitutionRepository;
 import com.coralpay.octoplus.util.LoggerUtility;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
@@ -57,6 +59,8 @@ public class AuthService {
 
     private final UserService userService;
 
+    private final FinancialInstitutionRepository financialInstitutionRepository;
+
 
     public LoginResponse loginUser(LoginRequest loginRequest) {
         if (loginRequest.getUsername() == null || loginRequest.getUsername().isEmpty()) {
@@ -93,6 +97,11 @@ public class AuthService {
             return LoginResponse.fromCodeAndDescription(ResponseCode.UNAUTHORIZED, "Login details do not exist");
         }
 
+        FinancialInstitution financialInstitution = financialInstitutionRepository.findFinancialInstitutionById(user.getInstitutionId());
+        if (financialInstitution == null) {
+            return LoginResponse.fromCodeAndDescription(ResponseCode.FAILED, "Invalid institutionId " + user.getInstitutionId());
+        }
+
 
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(user.getUsername(), loginRequest.getPassword())
@@ -112,6 +121,7 @@ public class AuthService {
         loginResponse.setExpiresDate(expiryDate);
         loginResponse.setUsername(user.getUsername());
         loginResponse.setInstitutionId(user.getInstitutionId());
+        loginResponse.setInstitutionCode(financialInstitution.getInstitutionCode());
         loginResponse.setFirstname(user.getFirstname());
         loginResponse.setLastname(user.getLastname());
         loginResponse.setIsActive(user.getIsActive());

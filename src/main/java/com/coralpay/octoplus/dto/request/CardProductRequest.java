@@ -37,5 +37,5 @@ public class CardProductRequest {
     private Integer expAfterMonth;
     private String panStart;
     private String panEnd;
-    private String keySetId;
+    private Long keySetId;
 }

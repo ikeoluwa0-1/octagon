@@ -55,7 +55,7 @@ public class CardProductResponse {
         private String error;
         private String panStart;
         private String panEnd;
-        private String keySetId;
+        private Long keySetId;
 
         public static CardProductResponse fromCodeAndDescription(String code, String description) {
                 CardProductResponse cardProductResponse = new CardProductResponse();
