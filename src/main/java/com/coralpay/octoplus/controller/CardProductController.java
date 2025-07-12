@@ -3,9 +3,11 @@ package com.coralpay.octoplus.controller;
 
 import com.coralpay.octoplus.dto.request.CardProductRequest;
 import com.coralpay.octoplus.dto.request.FeeProductRequest;
+import com.coralpay.octoplus.dto.request.VelocityProductRequest;
 import com.coralpay.octoplus.dto.response.CardFeeResponse;
 import com.coralpay.octoplus.dto.response.CardProductResponse;
 import com.coralpay.octoplus.dto.response.Response;
+import com.coralpay.octoplus.dto.response.VelocityProfileResponse;
 import com.coralpay.octoplus.service.CardProductService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -66,6 +68,15 @@ public class CardProductController {
     public ResponseEntity<?> addCardProductFees(@Valid @PathVariable Long cardProductId, @Valid @RequestBody FeeProductRequest request) {
 
         CardFeeResponse response = cardProductService.addCardProductFees(cardProductId,  request);
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @PreAuthorize("hasAnyAuthority('SUPER_ADMIN', 'CORALPAY_ADMIN', 'CUSTOMER_SUPPORT', 'CORALPAY_USER')")
+    @PostMapping("/{cardProductId}/velocityprofiles")
+    @ApiOperation("Add Card Product Velocity profiles")
+    public ResponseEntity<?> addCardProductVP(@Valid @PathVariable Long cardProductId, @Valid @RequestBody VelocityProductRequest request) {
+
+        VelocityProfileResponse response = cardProductService.addCardProductVP(cardProductId,  request);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 }

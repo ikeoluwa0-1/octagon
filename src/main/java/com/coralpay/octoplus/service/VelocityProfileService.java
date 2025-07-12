@@ -3,6 +3,7 @@ package com.coralpay.octoplus.service;
 import com.coralpay.octoplus.config.CustomUserDetailsService;
 import com.coralpay.octoplus.constants.ResponseCode;
 import com.coralpay.octoplus.dto.request.VelocityProfileRequest;
+import com.coralpay.octoplus.dto.response.CardProductResponse;
 import com.coralpay.octoplus.dto.response.Response;
 import com.coralpay.octoplus.dto.response.VelocityProfileResponse;
 import com.coralpay.octoplus.enums.ApprovalRequestType;
@@ -28,6 +29,8 @@ import org.springframework.web.client.RestTemplate;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -99,6 +102,7 @@ public class VelocityProfileService {
             velocityProfile.setCreatedDate(LocalDateTime.now());
             velocityProfileRepository.save(velocityProfile);
             modelMapper.map(velocityProfile, velocityProfileResponse);
+            getResponse(velocityProfileResponse, velocityProfile);
             velocityProfileResponse.setResponseCode(ResponseCode.SUCCESSFUL);
             velocityProfileResponse.setResponseMessage("Successful");
             LoggerUtility.logInfo("createVelocityProfile", "Velocity Profile created: " + velocityProfile);
@@ -168,6 +172,7 @@ public class VelocityProfileService {
 
             LoggerUtility.logInfo("UpdateVelocityProfile", "The updated velocity profile is: " + velocityProfile);
             modelMapper.map(velocityProfile, velocityProfileResponse);
+            getResponse(velocityProfileResponse, velocityProfile);
             velocityProfileResponse.setResponseCode(ResponseCode.SUCCESSFUL);
             velocityProfileResponse.setResponseMessage("Successful");
         } catch (Exception e) {
@@ -189,6 +194,7 @@ public class VelocityProfileService {
             VelocityProfile velocityProfile = velocityProfileRepository.findVelocityProfileById(id);
             LoggerUtility.logInfo("findVelocityProfile", "Velocity Profile details: " + velocityProfile);
             modelMapper.map(velocityProfile, velocityProfileResponse);
+            getResponse(velocityProfileResponse, velocityProfile);
             velocityProfileResponse.setResponseCode(ResponseCode.SUCCESSFUL);
             velocityProfileResponse.setResponseMessage("Successful");
         } catch (Exception e) {
@@ -225,6 +231,7 @@ public class VelocityProfileService {
     private VelocityProfileResponse velocityProfileResponse(VelocityProfile velocityProfile) {
         VelocityProfileResponse response = new VelocityProfileResponse();
         modelMapper.map(velocityProfile, response);
+        getResponse(response, velocityProfile);
         return response;
     }
 
@@ -247,5 +254,21 @@ public class VelocityProfileService {
         velocityProfile.setScopeMonthly(response.isScopeMonthly());
         velocityProfile.setScopeAccount(response.isScopeAccount());
         return velocityProfile;
+    }
+
+    private void getResponse(VelocityProfileResponse velocityProfileResponse, VelocityProfile velocityProfile) {
+
+        if (velocityProfile.getVelocityProfileProducts() != null) {
+            // Fetching associated Card Products via VelocityProfileProduct mapping
+            List<CardProductResponse> cardProductResponses = velocityProfile.getVelocityProfileProducts().stream()
+                    .map(velocityProfileProduct -> new CardProductResponse(
+                            velocityProfileProduct.getCardProduct().getId(),
+                            velocityProfileProduct.getCardProduct().getName()
+                    ))
+                    .collect(Collectors.toList());
+
+            velocityProfileResponse.setCardProducts(cardProductResponses);
+        }
+
     }
 }

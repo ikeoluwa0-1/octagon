@@ -54,4 +54,7 @@ public class CardProduct {
 
         @OneToMany(mappedBy = "cardProduct", cascade = CascadeType.ALL, orphanRemoval = true)
         private List<FeeProduct> feeProducts = new ArrayList<>();
+
+        @OneToMany(mappedBy = "cardProduct", cascade = CascadeType.ALL, orphanRemoval = true)
+        private List<VelocityProfileProduct> velocityProfileProducts = new ArrayList<>();
 }

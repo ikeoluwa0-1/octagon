@@ -49,8 +49,9 @@ public class CardProductResponse {
         private String feeAccount;
         private String bankCode;
         private List<String> transactionTypes;
-        private List<CardProductResponse> cardProductResponses;
+        private List<CardProductResponse> cardProducts;
         private List<CardFeeResponse> cardFees;
+        private List<VelocityProfileResponse> velocityProfiles;
         private String errors;
         private String error;
         private String panStart;

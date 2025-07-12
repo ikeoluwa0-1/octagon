@@ -53,11 +53,15 @@ public class PermissionsConstants {
     public static final String VIEW_REQUESTS = "VIEW_REQUESTS";
 
     // Card Product
+    public static final String INITIATE_CREATE_CARD_PRODUCT = "INITIATE_CREATE_CARD_PRODUCT";
     public static final String INITIATE_UPDATE_CARD_PRODUCT = "INITIATE_UPDATE_CARD_PRODUCT";
     public static final String VIEW_CARD_PRODUCT_DETAIL = "VIEW_CARD_PRODUCT_DETAIL";
     public static final String VIEW_CARD_PRODUCTS = "VIEW_CARD_PRODUCTS";
+    public static final String UPDATE_CARD_PRODUCT_FEE = "UPDATE_CARD_PRODUCT_FEE";
+    public static final String UPDATE_CARD_PRODUCT_VELOCITY_PROFILE = "UPDATE_CARD_PRODUCT_VELOCITY_PROFILE";
 
     // Velocity Profile
+    public static final String INITIATE_CREATE_VELOCITY_PROFILE = "INITIATE_CREATE_VELOCITY_PROFILE";
     public static final String INITIATE_UPDATE_VELOCITY_PROFILE = "INITIATE_UPDATE_VELOCITY_PROFILE";
     public static final String VIEW_VELOCITY_PROFILE_DETAIL = "VIEW_VELOCITY_PROFILE_DETAIL";
     public static final String VIEW_VELOCITY_PROFILES = "VIEW_VELOCITY_PROFILES";
@@ -67,6 +71,5 @@ public class PermissionsConstants {
     public static final String INITIATE_UPDATE_CARD_FEE = "INITIATE_UPDATE_CARD_FEE";
     public static final String VIEW_CARD_FEE_DETAIL = "VIEW_CARD_FEE_DETAIL";
     public static final String VIEW_CARD_FEES = "VIEW_CARD_FEES";
-    public static final String UPDATE_CARD_PRODUCT_FEE = "UPDATE_CARD_PRODUCT_FEE";
 
 }

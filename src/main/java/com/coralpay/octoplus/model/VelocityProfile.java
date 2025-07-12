@@ -4,6 +4,8 @@ import lombok.*;
 
 import javax.persistence.*;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Builder
 @AllArgsConstructor
@@ -35,4 +37,7 @@ public class VelocityProfile {
         private Long numberOfDays;
         private boolean scopeMonthly;
         private boolean scopeDaily;
+
+        @OneToMany(mappedBy = "velocityProfile", cascade = CascadeType.ALL, orphanRemoval = true)
+        private List<VelocityProfileProduct> velocityProfileProducts = new ArrayList<>();
 }

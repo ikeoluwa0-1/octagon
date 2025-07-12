@@ -20,5 +20,8 @@ public interface VelocityProfileRepository extends JpaRepository<VelocityProfile
             "WHERE ((:name IS NULL) OR (:name IS NOT NULL AND v.name = :name)) ")
     Page<VelocityProfile> searchVelocityProfile(@Param("name") String name, Pageable pageable);
 
+    @Query("SELECT v.jcardVelocityProfileId FROM VelocityProfile v WHERE v.id = :id")
+    Long findJcardVelocityProfileIdById(Long id);
+
 
 }

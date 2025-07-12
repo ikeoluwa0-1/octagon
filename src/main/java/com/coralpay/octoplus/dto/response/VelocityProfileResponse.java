@@ -3,7 +3,6 @@ package com.coralpay.octoplus.dto.response;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Getter;
-import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 
@@ -13,7 +12,6 @@ import java.util.List;
 @Getter
 @Setter
 @ToString
-@NoArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class VelocityProfileResponse {
@@ -41,13 +39,20 @@ public class VelocityProfileResponse {
         private boolean scopeDaily;
         private String errors;
         private String error;
-
-        private List<VelocityProfileResponse> velocityProfileResponses;
+        private List<CardProductResponse> cardProducts;
+        private List<VelocityProfileResponse> velocityProfiles;
 
         public static VelocityProfileResponse fromCodeAndDescription(String code, String description) {
                 VelocityProfileResponse velocityProfileResponse = new VelocityProfileResponse();
                 velocityProfileResponse.setResponseCode(code);
                 velocityProfileResponse.setResponseMessage(description);
                 return velocityProfileResponse;
+        }
+
+        public VelocityProfileResponse() {}
+
+        public VelocityProfileResponse(Long id, String name) {
+                this.id = id;
+                this.name = name;
         }
 }

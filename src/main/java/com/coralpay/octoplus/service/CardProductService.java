@@ -4,16 +4,15 @@ import com.coralpay.octoplus.config.CustomUserDetailsService;
 import com.coralpay.octoplus.constants.ResponseCode;
 import com.coralpay.octoplus.dto.request.CardProductRequest;
 import com.coralpay.octoplus.dto.request.FeeProductRequest;
+import com.coralpay.octoplus.dto.request.VelocityProductRequest;
 import com.coralpay.octoplus.dto.response.CardFeeResponse;
 import com.coralpay.octoplus.dto.response.CardProductResponse;
 import com.coralpay.octoplus.dto.response.Response;
+import com.coralpay.octoplus.dto.response.VelocityProfileResponse;
 import com.coralpay.octoplus.enums.ApprovalRequestType;
 import com.coralpay.octoplus.enums.ApprovalStatus;
 import com.coralpay.octoplus.model.*;
-import com.coralpay.octoplus.repository.ApprovalRequestRepository;
-import com.coralpay.octoplus.repository.CardFeeRepository;
-import com.coralpay.octoplus.repository.CardProductRepository;
-import com.coralpay.octoplus.repository.FeeProductRepository;
+import com.coralpay.octoplus.repository.*;
 import com.coralpay.octoplus.util.LoggerUtility;
 import com.coralpay.octoplus.util.RestClient;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -47,12 +46,16 @@ public class CardProductService {
     private final ModelMapper modelMapper;
     private final RestClient restClient;
     private final RestTemplate restTemplate;
+    private final VelocityProfileRepository velocityProfileRepository;
+    private final VelocityProfileProductRepository velocityProfileProductRepository;
     @Value("${create.card.product.url}")
     private String createCardProductUrl;
     @Value("${update.card.product.url}")
     private String updateCardProductUrl;
     @Value("${add.remove.fee.url}")
     private String addOrRemoveFeeUrl;
+    @Value("${add.remove.velocity.profile.url}")
+    private String addOrRemoveVP;
 
 
     public CardProductResponse initiateCreateCardProduct(CardProductRequest request) {
@@ -210,6 +213,17 @@ public class CardProductService {
 
                 cardProductResponse.setCardFees(cardFeeResponses);
             }
+            if (cardProduct.getVelocityProfileProducts() != null) {
+                // Fetching associated Velocity profiles via VelocityProfileProduct mapping
+                List<VelocityProfileResponse> velocityProfileResponses = cardProduct.getVelocityProfileProducts().stream()
+                        .map(velocityProfileProduct -> new VelocityProfileResponse(
+                                velocityProfileProduct.getVelocityProfile().getId(),
+                                velocityProfileProduct.getVelocityProfile().getName()
+                        ))
+                        .collect(Collectors.toList());
+
+                cardProductResponse.setVelocityProfiles(velocityProfileResponses);
+            }
             cardProductResponse.setResponseCode(ResponseCode.SUCCESSFUL);
             cardProductResponse.setResponseMessage("Successful");
         } catch (Exception e) {
@@ -256,6 +270,17 @@ public class CardProductService {
                     .collect(Collectors.toList());
 
             response.setCardFees(cardFeeResponses);
+        }
+        if (cardProduct.getVelocityProfileProducts() != null) {
+            // Fetching associated Velocity profiles via VelocityProfileProduct mapping
+            List<VelocityProfileResponse> velocityProfileResponses = cardProduct.getVelocityProfileProducts().stream()
+                    .map(velocityProfileProduct -> new VelocityProfileResponse(
+                            velocityProfileProduct.getVelocityProfile().getId(),
+                            velocityProfileProduct.getVelocityProfile().getName()
+                    ))
+                    .collect(Collectors.toList());
+
+            response.setVelocityProfiles(velocityProfileResponses);
         }
         return response;
     }
@@ -352,6 +377,66 @@ public class CardProductService {
         } catch (Exception e) {
             LoggerUtility.logError("addOrRemoveFee", "Database operation failed: " + e.getMessage());
             return CardFeeResponse.fromCodeAndDescription(ResponseCode.FAILED, "Unable to process fee update.");
+        }
+    }
+
+    @Transactional
+    public VelocityProfileResponse addCardProductVP(Long cardProductId, VelocityProductRequest request) {
+
+        CardProduct cardProduct = cardProductRepository.findCardProductById(cardProductId);
+        if (cardProduct == null) {
+            return VelocityProfileResponse.fromCodeAndDescription(ResponseCode.FAILED, "Invalid card product id: " + cardProductId);
+        }
+        String url = addOrRemoveVP.replace("{{id}}", cardProduct.getJcardCardProductId().toString());
+        LoggerUtility.logInfo("addCardProductVP", "Sending addCardProductVP request to Jcard. URL: " + url + ", Request: " + request.getVelocityProfiles());
+
+        try {
+            List<Long> jcardVPIds = new ArrayList<>();
+            for (Long id : request.getVelocityProfiles()) {
+                Long jcardVPId = velocityProfileRepository.findJcardVelocityProfileIdById(id);
+                if (jcardVPId == null) {
+                    return VelocityProfileResponse.fromCodeAndDescription(ResponseCode.FAILED, "Invalid velocity profile Id: " + id);
+                }
+                jcardVPIds.add(jcardVPId);
+            }
+
+            VelocityProductRequest velocityProductRequest = new VelocityProductRequest();
+            velocityProductRequest.setVelocityProfiles(jcardVPIds);
+
+            LoggerUtility.logInfo("addCardProductVP", "Sending addCardProductVP Request: " + velocityProductRequest);
+
+            restClient.defaultPut(url, velocityProductRequest, new HashMap<>(), String.class);
+            LoggerUtility.logInfo("addCardProductVP", "Successfully sent addCardProductVP request to Jcard.");
+        } catch (Exception e) {
+            LoggerUtility.logError("addCardProductVP", "Error sending request to Jcard: " + e.getMessage());
+            return VelocityProfileResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "Error communicating with Jcard.");
+        }
+
+        try {
+
+            List<VelocityProfileProduct> newVelocityProfileProducts = new ArrayList<>();
+
+            for (Long velocityProfileId : request.getVelocityProfiles()) {
+                VelocityProfile velocityProfile = velocityProfileRepository.findVelocityProfileById(velocityProfileId);
+                if (velocityProfile == null) {
+                    return VelocityProfileResponse.fromCodeAndDescription(ResponseCode.FAILED, "Velocity Profile not found for id: " + velocityProfileId);
+                }
+
+                if (velocityProfileProductRepository.existsByCardProductAndVelocityProfile(cardProduct, velocityProfile)) {
+                    return VelocityProfileResponse.fromCodeAndDescription(ResponseCode.FAILED,
+                            "Velocity Profile Product already exists for velocity profile id = " + velocityProfileId + " and card product id = " + cardProductId);
+                }
+
+                VelocityProfileProduct velocityProfileProduct = new VelocityProfileProduct(cardProduct, velocityProfile);
+                velocityProfileProduct.setCreatedDate(LocalDateTime.now());
+                newVelocityProfileProducts.add(velocityProfileProduct);
+
+                velocityProfileProductRepository.saveAll(newVelocityProfileProducts);
+            }
+            return VelocityProfileResponse.fromCodeAndDescription(ResponseCode.SUCCESSFUL, "Card Product Velocity Profile added Successfully");
+        } catch (Exception e) {
+            LoggerUtility.logError("addCardProductVP", "Database operation failed: " + e.getMessage());
+            return VelocityProfileResponse.fromCodeAndDescription(ResponseCode.FAILED, "Unable to process velocity profile update.");
         }
     }
 }

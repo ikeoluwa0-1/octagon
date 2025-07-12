@@ -79,7 +79,8 @@ public class DataSeederService {
                 PermissionsConstants.VIEW_VELOCITY_PROFILES,
                 PermissionsConstants.VIEW_CARD_FEE_DETAIL,
                 PermissionsConstants.VIEW_CARD_FEES,
-                PermissionsConstants.UPDATE_CARD_PRODUCT_FEE
+                PermissionsConstants.UPDATE_CARD_PRODUCT_FEE,
+                PermissionsConstants.UPDATE_CARD_PRODUCT_VELOCITY_PROFILE
         ));
 
         seedRoleWithPermissions(RolesConstants.CORALPAY_ADMIN, Set.of(
@@ -107,7 +108,8 @@ public class DataSeederService {
                 PermissionsConstants.VIEW_VELOCITY_PROFILES,
                 PermissionsConstants.VIEW_CARD_FEE_DETAIL,
                 PermissionsConstants.VIEW_CARD_FEES,
-                PermissionsConstants.UPDATE_CARD_PRODUCT_FEE
+                PermissionsConstants.UPDATE_CARD_PRODUCT_FEE,
+                PermissionsConstants.UPDATE_CARD_PRODUCT_VELOCITY_PROFILE
         ));
 
         seedRoleWithPermissions(RolesConstants.INSTITUTION_ADMIN, Set.of(
@@ -156,7 +158,8 @@ public class DataSeederService {
                 PermissionsConstants.VIEW_VELOCITY_PROFILES,
                 PermissionsConstants.VIEW_CARD_FEE_DETAIL,
                 PermissionsConstants.VIEW_CARD_FEES,
-                PermissionsConstants.UPDATE_CARD_PRODUCT_FEE
+                PermissionsConstants.UPDATE_CARD_PRODUCT_FEE,
+                PermissionsConstants.UPDATE_CARD_PRODUCT_VELOCITY_PROFILE
         ));
 
         seedRoleWithPermissions(RolesConstants.CORALPAY_USER, Set.of(
@@ -182,7 +185,8 @@ public class DataSeederService {
                 PermissionsConstants.VIEW_VELOCITY_PROFILES,
                 PermissionsConstants.VIEW_CARD_FEE_DETAIL,
                 PermissionsConstants.VIEW_CARD_FEES,
-                PermissionsConstants.UPDATE_CARD_PRODUCT_FEE
+                PermissionsConstants.UPDATE_CARD_PRODUCT_FEE,
+                PermissionsConstants.UPDATE_CARD_PRODUCT_VELOCITY_PROFILE
         ));
 
         seedRoleWithPermissions(RolesConstants.INSTITUTION_USER, Set.of(
@@ -213,7 +217,9 @@ public class DataSeederService {
                 PermissionsConstants.INITIATE_UPDATE_ROLE,
                 PermissionsConstants.INITIATE_CREATE_USER,
                 PermissionsConstants.INITIATE_UPDATE_USER,
+                PermissionsConstants.INITIATE_CREATE_CARD_PRODUCT,
                 PermissionsConstants.INITIATE_UPDATE_CARD_PRODUCT,
+                PermissionsConstants.INITIATE_CREATE_VELOCITY_PROFILE,
                 PermissionsConstants.INITIATE_UPDATE_VELOCITY_PROFILE,
                 PermissionsConstants.INITIATE_CREATE_CARD_FEE,
                 PermissionsConstants.INITIATE_UPDATE_CARD_FEE,
@@ -300,17 +306,20 @@ public class DataSeederService {
                 new Permission(PermissionsConstants.CANCEL_REQUEST),
                 new Permission(PermissionsConstants.VIEW_REQUEST_DETAIL),
                 new Permission(PermissionsConstants.VIEW_REQUESTS),
+                new Permission(PermissionsConstants.INITIATE_CREATE_CARD_PRODUCT),
                 new Permission(PermissionsConstants.INITIATE_UPDATE_CARD_PRODUCT),
                 new Permission(PermissionsConstants.VIEW_CARD_PRODUCT_DETAIL),
                 new Permission(PermissionsConstants.VIEW_CARD_PRODUCTS),
+                new Permission(PermissionsConstants.UPDATE_CARD_PRODUCT_FEE),
+                new Permission(PermissionsConstants.UPDATE_CARD_PRODUCT_VELOCITY_PROFILE),
+                new Permission(PermissionsConstants.INITIATE_CREATE_VELOCITY_PROFILE),
                 new Permission(PermissionsConstants.INITIATE_UPDATE_VELOCITY_PROFILE),
                 new Permission(PermissionsConstants.VIEW_VELOCITY_PROFILE_DETAIL),
                 new Permission(PermissionsConstants.VIEW_VELOCITY_PROFILES),
                 new Permission(PermissionsConstants.INITIATE_CREATE_CARD_FEE),
                 new Permission(PermissionsConstants.INITIATE_UPDATE_CARD_FEE),
                 new Permission(PermissionsConstants.VIEW_CARD_FEE_DETAIL),
-                new Permission(PermissionsConstants.VIEW_CARD_FEES),
-                new Permission(PermissionsConstants.UPDATE_CARD_PRODUCT_FEE)
+                new Permission(PermissionsConstants.VIEW_CARD_FEES)
                 );
     }
 
