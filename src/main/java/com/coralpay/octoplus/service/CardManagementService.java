@@ -109,6 +109,9 @@ public class CardManagementService {
     @Value("${file.same-server}")
     private Boolean sameServer;
 
+    @Value("${get.card.url}")
+    private String getCardApiUrl;
+
     public CreateCardResponse createCard(CreateCardRequest request) {
         if (request.getBin() == null || request.getBin().isEmpty()) {
             return CreateCardResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Bin is required");
@@ -641,6 +644,28 @@ public class CardManagementService {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
 
+    }
+
+    public CardStatusResponse cardState(String token) {
+
+        if (token == null || token.isEmpty()) {
+            return CardStatusResponse.fromCodeAndDescription(ResponseCode.MISSING_FIELDS, "Card Token is required");
+        }
+        try {
+            LoggerUtility.logInfo("CardManagementService", "Fetching card state with token: " + token);
+            String url = String.format(getCardApiUrl, token);
+
+            LoggerUtility.logInfo("CardManagementService", "Sending request to get card state: " + url);
+
+            CardStatusResponse response = restClient.get(url, CardStatusResponse.class);
+            LoggerUtility.logInfo("CardManagementService", "Request URL: " + url);
+
+            return response;
+
+        } catch (Exception e) {
+            LoggerUtility.logError("CardManagementService", "Error encountered while fetching card state: " + e.getMessage());
+            return CardStatusResponse.fromCodeAndDescription(ResponseCode.FAILED, "Failed to get card state: " + e.getMessage());
+        }
     }
 
     private Session createSftpSession() throws JSchException {

@@ -142,4 +142,12 @@ public class CardManagementController {
     public ResponseEntity<InputStreamResource> downloadUnprocessedFile(@RequestParam String fileName) {
         return cardManagementService.downloadUnprocessedFile(fileName);
     }
+
+    @PreAuthorize("hasAnyAuthority('INSTITUTION_ADMIN', 'INSTITUTION_USER', 'SUPER_ADMIN', 'API_USER')")
+    @GetMapping(value = "/getCardState/{token}")
+    @ApiOperation("Get Card State")
+    public ResponseEntity<CardStatusResponse> cardState(@PathVariable String token) {
+        CardStatusResponse response = cardManagementService.cardState(token);
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
 }

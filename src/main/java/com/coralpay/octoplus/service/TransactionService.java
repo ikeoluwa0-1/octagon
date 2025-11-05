@@ -16,6 +16,7 @@ import com.coralpay.octoplus.repository.ApprovalRequestRepository;
 import com.coralpay.octoplus.repository.TransactionRecordRepository;
 import com.coralpay.octoplus.util.DbUtil;
 import com.coralpay.octoplus.util.LoggerUtility;
+import com.coralpay.octoplus.util.RestClient;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.Converter;
@@ -50,12 +51,16 @@ public class TransactionService {
     private final ApprovalRequestRepository approvalRequestRepository;
     private final TransactionRecordRepository transactionRecordRepository;
     private final ModelMapper modelMapper;
+    private final RestClient restClient;
 
     @PersistenceContext
     private EntityManager entityManager;
 
     @Value("${use.mocked.response}")
     private boolean useMockResponse;
+
+    @Value("${jcard.auth.token}")
+    private String jcardAuthToken;
 
     public TransactionResponse processTransaction(TransactionRequest transactionRequest, String authToken) {
         TransactionResponse transactionResponse = validateProcessTransaction(transactionRequest, authToken);
@@ -83,12 +88,12 @@ public class TransactionService {
                         ResponseCode.GENERAL_ERROR, "Missing financial institution or webhook URL for BIN: " + bin);
             }
 
-            if (financialInstitution.getAuthKey() == null || financialInstitution.getAuthKey().isEmpty()) {
-                LoggerUtility.logInfo("processTransaction", "Missing financial institution authorization key for BIN: " + bin);
-                return TransactionResponse.fromCodeAndDescription(
-                        ResponseCode.GENERAL_ERROR, "Missing financial institution authorization key for BIN: " + bin);
-            }
-            if (!financialInstitution.getAuthKey().equals(authToken)) {
+//            if (financialInstitution.getAuthKey() == null || financialInstitution.getAuthKey().isEmpty()) {
+//                LoggerUtility.logInfo("processTransaction", "Missing financial institution authorization key for BIN: " + bin);
+//                return TransactionResponse.fromCodeAndDescription(
+//                        ResponseCode.GENERAL_ERROR, "Missing financial institution authorization key for BIN: " + bin);
+//            }
+            if (!jcardAuthToken.equals(authToken)) {
                 LoggerUtility.logInfo("processTransaction", "Failed JCard authentication attempt with token: " + authToken);
                 return TransactionResponse.fromCodeAndDescription(
                         ResponseCode.GENERAL_ERROR, "Invalid financial institution authorization key for BIN: " + bin);
@@ -121,7 +126,7 @@ public class TransactionService {
 
             String webhookUrl = financialInstitution.getWebhookUrl();
             LoggerUtility.logInfo("ProcessTransaction", "Transaction record sent to financial institution: " + transaction);
-            TransactionResponse response = sendTransactionToBank(webhookUrl, transactionRequest);
+            TransactionResponse response = sendTransactionToBank(webhookUrl, transactionRequest, financialInstitution);
             LoggerUtility.logInfo("ProcessTransaction", "Transaction Response from financial institution: " + response);
 
             transactionRecordRepository.findByRrn(response.getRrn()).ifPresent(existingTransaction -> {
@@ -136,7 +141,8 @@ public class TransactionService {
                 transactionRecordRepository.save(existingTransaction);
             });
 
-            LoggerUtility.logInfo("ProcessTransaction", "Transaction record sent to JCARD: " + transaction);
+            LoggerUtility.logInfo("ProcessTransaction",
+                    "Transaction record sent to financial institution: " + financialInstitution.getName() + " - " + transaction);
             return response;
 
         } catch (Exception e) {
@@ -342,31 +348,25 @@ public class TransactionService {
         }
     }
 
-    private TransactionResponse sendTransactionToBank(String webhookUrl, TransactionRequest request) {
+    private TransactionResponse sendTransactionToBank(String webhookUrl, TransactionRequest request, FinancialInstitution financialInstitution) {
         try {
             if (useMockResponse) {
                 return sendTransactionToBankMock(request);
             }
 
-            // Log the request being sent
-            LoggerUtility.logInfo("sendTransactionToBank", "Sending transaction to bank. URL: " + webhookUrl + ", Request: " + request);
+            Map<String, String> headers = new HashMap<>();
+            headers.put("Content-Type", "application/json");
 
-            // Capture the raw response as a String
-            ResponseEntity<String> rawResponse = restTemplate.postForEntity(webhookUrl, request, String.class);
-
-            // Log the raw response body
-            LoggerUtility.logInfo("sendTransactionToBank", "Raw response from bank: " + rawResponse.getBody());
-
-            // Convert the raw response to the expected TransactionResponse object
-            ObjectMapper objectMapper = new ObjectMapper();
-            TransactionResponse transactionResponse = objectMapper.readValue(rawResponse.getBody(), TransactionResponse.class);
-
-            if (transactionResponse == null) {
-                LoggerUtility.logError("sendTransactionToBank", "Received null response from bank at webhook URL: " + webhookUrl);
-                return TransactionResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "Received null response from bank");
+            if (financialInstitution.getAuthKey() != null && !financialInstitution.getAuthKey().isEmpty()) {
+                headers.put("Authorization", financialInstitution.getAuthKey());
             }
 
-            return transactionResponse;
+            LoggerUtility.logInfo("sendTransactionToBank", "Request URL: " + webhookUrl);
+
+            TransactionResponse response = restClient.sendTransactionApi(webhookUrl, request, headers);
+            LoggerUtility.logInfo("sendTransactionToBank", "Response body: " + response);
+
+            return response;
 
         } catch (Exception e) {
             LoggerUtility.logError("sendTransactionToBank", "Error sending transaction to bank at webhook URL: " + webhookUrl + ". Error: " + e.getMessage());

@@ -1,10 +1,8 @@
 package com.coralpay.octoplus.util;
 
 
-import com.coralpay.octoplus.dto.response.CardUpdateResponse;
-import com.coralpay.octoplus.dto.response.CreateCardResponse;
-import com.coralpay.octoplus.dto.response.GetCardsResponse;
-import com.coralpay.octoplus.dto.response.MailResponse;
+import com.coralpay.octoplus.constants.ResponseCode;
+import com.coralpay.octoplus.dto.response.*;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.gson.Gson;
@@ -315,6 +313,43 @@ public class RestClient {
             response.setResponseMessage(e.getMessage());
             response.setResponseCode("400");
             return response;
+        }
+    }
+
+    public TransactionResponse sendTransactionApi(String requestUrl, Object requestJson, Map<String, String> headers) {
+        ResponseEntity<String> result;
+        TransactionResponse response;
+        try {
+            URI uri = new URI(requestUrl);
+            HttpHeaders httpHeaders = new HttpHeaders();
+            headers.forEach(httpHeaders::set);
+            httpHeaders.setContentType(MediaType.APPLICATION_JSON);
+            HttpEntity<Object> requestEntity = new HttpEntity<>(requestJson, httpHeaders);
+
+            LoggerUtility.logInfo("Request JSON Payload", "payload: " + requestJson);
+            LoggerUtility.logInfo("Http Headers", "headers: " + httpHeaders);
+
+            disableSslVerification();
+
+            result = restTemplate.exchange(uri, HttpMethod.POST, requestEntity, String.class);
+
+            LoggerUtility.logInfo("sendTransactionApi", "Raw response from bank: " + result.getBody());
+            LoggerUtility.logInfo("sendTransactionApi", "request to " + requestUrl + " returned status: " + result.getStatusCode());
+
+            ObjectMapper objectMapper = new ObjectMapper();
+            response = objectMapper.readValue(result.getBody(), TransactionResponse.class);
+
+            if (response == null) {
+                LoggerUtility.logError("sendTransactionApi", "Received null response from bank");
+                response = TransactionResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "Received null response from bank");
+            }
+
+            return response;
+
+        } catch (Exception e) {
+            LoggerUtility.logError("sendTransactionApi", "An API error occurred: " + e.getMessage());
+            LoggerUtility.logError("sendTransactionApi", "Trace ====>: " + e);
+            return TransactionResponse.fromCodeAndDescription(ResponseCode.GENERAL_ERROR, "Error sending transaction: " + e.getMessage());
         }
     }
 }
