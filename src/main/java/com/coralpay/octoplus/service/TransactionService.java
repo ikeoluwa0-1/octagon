@@ -70,6 +70,13 @@ public class TransactionService {
         try {
             handleDateTimeFields(transactionRequest);
             LoggerUtility.logInfo("ProcessTransaction", "Transaction request from JCARD: " + transactionRequest);
+
+            if (transactionRequest.getTransactionAmount() != null) {
+                BigDecimal approvalInKobo = transactionRequest.getTransactionAmount().divide(new BigDecimal("100"), 0, RoundingMode.DOWN);
+                transactionRequest.setTransactionAmount(approvalInKobo);
+                LoggerUtility.logInfo("processTransaction", "Converted JCard approvalAmount to Kobo: " + approvalInKobo);
+            }
+
             // Extract the BIN (first 8 digits of the card number) from the card number
             String bin = transactionRequest.getCardNo().substring(0, 8);
 
@@ -88,11 +95,6 @@ public class TransactionService {
                         ResponseCode.GENERAL_ERROR, "Missing financial institution or webhook URL for BIN: " + bin);
             }
 
-//            if (financialInstitution.getAuthKey() == null || financialInstitution.getAuthKey().isEmpty()) {
-//                LoggerUtility.logInfo("processTransaction", "Missing financial institution authorization key for BIN: " + bin);
-//                return TransactionResponse.fromCodeAndDescription(
-//                        ResponseCode.GENERAL_ERROR, "Missing financial institution authorization key for BIN: " + bin);
-//            }
             if (!jcardAuthToken.equals(authToken)) {
                 LoggerUtility.logInfo("processTransaction", "Failed JCard authentication attempt with token: " + authToken);
                 return TransactionResponse.fromCodeAndDescription(
@@ -366,6 +368,12 @@ public class TransactionService {
             TransactionResponse response = restClient.sendTransactionApi(webhookUrl, request, headers);
             LoggerUtility.logInfo("sendTransactionToBank", "Response body: " + response);
 
+            if (response != null && response.getApprovalAmount() != null) {
+                BigDecimal approvalInNaira = response.getApprovalAmount()
+                        .multiply(new BigDecimal("100"))
+                        .setScale(2, RoundingMode.HALF_UP);
+                response.setApprovalAmount(approvalInNaira);
+            }
             return response;
 
         } catch (Exception e) {
